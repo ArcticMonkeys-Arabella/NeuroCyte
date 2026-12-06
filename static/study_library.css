@@ -1,0 +1,248 @@
+/* =================================
+   NEUROCYTE — STUDY LIBRARY
+================================= */
+
+.study-library-page {
+    margin: 0;
+    min-height: 100vh;
+    background:
+        radial-gradient(ellipse at 50% 0%, #29184d 0%, transparent 45%),
+        #0b0815;
+    color: #f4efff;
+    font-family: 'Inter', sans-serif;
+}
+
+/* NAVBAR */
+
+.sl-navbar {
+    height: 76px;
+    padding: 0 7%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid rgba(180, 150, 255, 0.12);
+    background: rgba(12, 8, 24, 0.8);
+}
+
+.sl-logo {
+    color: white;
+    text-decoration: none;
+    font-weight: 900;
+    font-size: 19px;
+    letter-spacing: 1px;
+}
+
+.sl-logo span {
+    color: #a78bfa;
+}
+
+.sl-back {
+    color: #b9a3ff;
+    text-decoration: none;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+
+/* MAIN CONTAINER */
+
+.sl-container {
+    width: 86%;
+    max-width: 1250px;
+    margin: 65px auto;
+}
+
+/* HEADER */
+
+.sl-header {
+    margin-bottom: 48px;
+}
+
+.sl-header > p:first-child {
+    color: #a78bfa;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 3px;
+}
+
+.sl-header h1 {
+    margin: 18px 0;
+    font-size: clamp(35px, 5vw, 58px);
+    font-weight: 900;
+    letter-spacing: -2px;
+}
+
+.sl-header h1 span {
+    color: #a78bfa;
+}
+
+.sl-header > p:last-child {
+    color: #968da9;
+    font-size: 14px;
+}
+
+/* UPLOAD PANEL */
+
+.sl-upload-panel {
+    position: relative;
+    padding: 55px 25px;
+    text-align: center;
+    border: 1px dashed rgba(167, 139, 250, 0.5);
+    border-radius: 18px;
+    background:
+        linear-gradient(135deg,
+        rgba(124, 77, 255, 0.09),
+        rgba(30, 18, 55, 0.4));
+    transition: 0.25s ease;
+}
+
+.sl-upload-panel:hover {
+    border-color: #a78bfa;
+    box-shadow: 0 0 35px rgba(124, 77, 255, 0.12);
+}
+
+.sl-upload-icon {
+    font-size: 38px;
+    color: #b9a3ff;
+    margin-bottom: 15px;
+}
+
+.sl-upload-panel h2 {
+    font-size: 17px;
+    font-weight: 900;
+    letter-spacing: 1px;
+}
+
+.sl-upload-panel > p {
+    color: #968da9;
+    font-size: 13px;
+}
+
+.sl-upload-panel input {
+    display: none;
+}
+
+.sl-upload-button {
+    display: inline-block;
+    margin-top: 20px;
+    padding: 15px 27px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, #9870f5, #6938d5);
+    color: white;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #402080;
+    transition: 0.2s ease;
+}
+
+.sl-upload-button:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 7px 0 #402080;
+}
+
+.sl-file-types {
+    margin-top: 20px;
+    font-size: 10px !important;
+    letter-spacing: 2px;
+}
+
+/* MATERIALS SECTION */
+
+.sl-library-section {
+    margin-top: 65px;
+}
+
+.sl-section-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+}
+
+.sl-section-heading h2 {
+    font-size: 15px;
+    letter-spacing: 1px;
+}
+
+.sl-section-heading span {
+    color: #a78bfa;
+    font-size: 10px;
+    font-weight: 800;
+}
+
+.sl-materials-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 18px;
+}
+
+.sl-empty-state {
+    grid-column: 1 / -1;
+    padding: 45px 20px;
+    text-align: center;
+    color: #716783;
+    font-size: 13px;
+    border: 1px solid rgba(167, 139, 250, 0.12);
+    border-radius: 12px;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 600px) {
+    .sl-container {
+        width: 90%;
+        margin: 40px auto;
+    }
+
+    .sl-navbar {
+        padding: 0 5%;
+    }
+
+    .sl-upload-panel {
+        padding: 40px 15px;
+    }
+}
+.sl-material-preview {
+    width: 100%;
+    max-height: 250px;
+    object-fit: contain;
+    border-radius: 10px;
+    margin-top: 15px;
+    background: #19112e;
+}
+
+.sl-material-card iframe {
+    margin-top: 15px;
+    border: 1px solid rgba(167, 139, 250, 0.2);
+    border-radius: 10px;
+    background: white;
+}
+
+.sl-material-card a {
+    display: inline-block;
+    margin-top: 16px;
+    color: #b9a3ff;
+    text-decoration: none;
+    font-size: 11px;
+    font-weight: 800;
+}
+.sl-delete-button {
+    margin-top: 12px;
+    padding: 10px 16px;
+    background: rgba(255, 75, 100, 0.1);
+    border: 1px solid rgba(255, 75, 100, 0.35);
+    border-radius: 8px;
+    color: #ff8295;
+    font-family: 'Inter', sans-serif;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.sl-delete-button:hover {
+    background: rgba(255, 75, 100, 0.2);
+}
