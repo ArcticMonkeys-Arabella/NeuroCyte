@@ -1,3 +1,10 @@
+/*
+  NEUROCYTE — CLEANED STYLESHEET
+  Generated from the supplied stylesheet.
+  Exact duplicate top-level rules were removed.
+  Original rule order and responsive overrides were preserved.
+  Review in the app before replacing your backup stylesheet.
+*/
 
 * {
     margin: 0;
@@ -12,7 +19,7 @@ html {
 body {
     background: #080711;
     color: #f5f3ff;
-    font-family: 'Inter', sans-serif;
+    font-family: "Inter", sans-serif;
 }
 
 .navbar {
@@ -243,7 +250,7 @@ footer p {
     border: 1px solid #393052;
     border-radius: 9px;
     color: #f5f3ff;
-    font-family: 'Inter', sans-serif;
+    font-family: "Inter", sans-serif;
     font-size: 14px;
     outline: none;
     transition: 0.3s;
@@ -271,7 +278,7 @@ footer p {
     border: 1px solid rgba(170,145,255,0.3);
     border-radius: 9px;
     color: white;
-    font-family: 'Inter', sans-serif;
+    font-family: "Inter", sans-serif;
     font-size: 14px;
     font-weight: 700;
     cursor: pointer;
@@ -492,147 +499,53 @@ footer p {
    NEUROCYTE QUIZ PAGE
 ================================= */
 
-.quiz-page {
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-}
 
-.quiz-page .navbar {
-    padding: 0 9%;
-}
 
-.back-link {
-    color: #aaa5bd;
-    text-decoration: none;
-    font-size: 13px;
-    transition: 0.3s;
-}
 
-.back-link:hover {
-    color: #a999ff;
-}
 
-.quiz-container {
-    width: 82%;
-    max-width: 1100px;
-    margin: 0 auto;
-    padding: 75px 0 100px;
-    flex: 1;
-}
 
-.quiz-heading {
-    margin-bottom: 40px;
-}
 
-.quiz-heading .section-label {
-    margin-bottom: 18px;
-}
 
-.quiz-heading h1 {
-    font-size: clamp(30px, 5vw, 46px);
-    letter-spacing: -1.5px;
-    margin-bottom: 12px;
-}
 
-.quiz-heading > p:last-child {
-    color: #aaa5bd;
-    font-size: 14px;
-}
 
-.quiz-info {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 18px;
-    margin-bottom: 30px;
-}
 
-.info-card {
-    padding: 25px;
-    background: linear-gradient(145deg, #171326, #0e0b19);
-    border: 1px solid #302747;
-    border-radius: 13px;
-    transition: 0.3s;
-}
 
-.info-card:hover {
-    border-color: #7656e8;
-    transform: translateY(-3px);
-}
 
-.info-card span {
-    display: block;
-    color: #927aff;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 2px;
-    margin-bottom: 12px;
-}
 
-.info-card h3 {
-    font-size: 21px;
-    color: #f5f3ff;
-    overflow-wrap: anywhere;
-}
 
-.question-card {
-    background: linear-gradient(145deg, #171326, #0d0b17);
-    border: 1px solid #393052;
-    border-radius: 16px;
-    overflow: hidden;
-    box-shadow: 0 15px 45px rgba(0,0,0,0.2);
-}
 
-.question-top {
-    padding: 19px 25px;
-    display: flex;
-    justify-content: space-between;
-    gap: 15px;
-    flex-wrap: wrap;
-    border-bottom: 1px solid #302747;
-}
 
-.question-top span {
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 1.5px;
-}
 
-.question-top span:first-child {
-    color: #a999ff;
-}
 
-.question-top span:last-child {
-    color: #777187;
-}
 
-.question-content {
-    padding: 45px 35px 50px;
-}
 
-.question-number {
-    color: #927aff;
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 2px;
-    margin-bottom: 22px;
-}
 
-.question-content h2 {
-    font-size: 26px;
-    margin-bottom: 15px;
-}
 
-.question-content > p:last-child {
-    max-width: 650px;
-    color: #aaa5bd;
-    font-size: 14px;
-    line-height: 1.8;
-}
 
-.quiz-page .footer {
-    margin-top: auto;
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 /* RESPONSIVE QUIZ PAGE */
 
@@ -1586,7 +1499,7 @@ footer p {
 }
 
 .pixel-label {
-    font-family: 'Press Start 2P', monospace;
+    font-family: "Press Start 2P", monospace;
     color: #a98bff;
     font-size: 9px;
     line-height: 2;
@@ -1623,12 +1536,7 @@ footer p {
     line-height: 2;
 }
 
-.hero-buttons {
-    display: flex;
-    justify-content: center;
-    gap: 15px;
-    flex-wrap: wrap;
-}
+
 
 .cyber-button,
 .cyber-outline-button {
@@ -1805,7 +1713,7 @@ footer p {
 
 .cyber-feature-number {
     color: #7863a5;
-    font-family: 'Press Start 2P', monospace;
+    font-family: "Press Start 2P", monospace;
     font-size: 9px;
     text-align: right;
 }
@@ -2085,7 +1993,7 @@ footer p {
 /* Pixel-style labels */
 .home-page .cyber-tag,
 .home-page .pixel-label {
-    font-family: 'Press Start 2P', monospace;
+    font-family: "Press Start 2P", monospace;
     text-transform: uppercase;
     text-shadow: 2px 2px 0 #382078,
                  0 0 12px rgba(167, 139, 250, 0.5);
@@ -2118,7 +2026,6 @@ footer p {
     transform: translateY(-5px);
     border-color: #a78bfa;
 }
-
 
 
 
@@ -2226,7 +2133,7 @@ footer p {
 /* Level label */
 .player-level {
     color: #c4aaff;
-    font-family: 'Press Start 2P', monospace;
+    font-family: "Press Start 2P", monospace;
     font-size: 8px;
 }
 
@@ -2257,14 +2164,14 @@ footer p {
 
 .player-streak strong {
     color: #c4aaff;
-    font-family: 'Press Start 2P', monospace;
+    font-family: "Press Start 2P", monospace;
     font-size: 13px;
 }
 
 /* HUD labels */
 .xp-details span:first-child,
 .player-streak span:last-child {
-    font-family: 'Press Start 2P', monospace;
+    font-family: "Press Start 2P", monospace;
     font-size: 7px;
     letter-spacing: 1px;
 }
@@ -2639,9 +2546,7 @@ footer p {
     text-align: left;
 }
 
-.cyber-generator .form-group {
-    margin-bottom: 23px;
-}
+
 
 .cyber-generator .form-group label {
     color: #c9bfff;
@@ -2659,7 +2564,7 @@ footer p {
     outline: none;
     background: #0c0a17;
     color: #f5f3ff;
-    font-family: 'Inter', sans-serif;
+    font-family: "Inter", sans-serif;
     font-size: 13px;
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
@@ -2682,7 +2587,7 @@ footer p {
     border-radius: 9px;
     background: linear-gradient(120deg, #7956e8, #5135b0);
     color: white;
-    font-family: 'Inter', sans-serif;
+    font-family: "Inter", sans-serif;
     font-size: 12px;
     font-weight: 800;
     cursor: pointer;
