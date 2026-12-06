@@ -1,0 +1,148 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Quiz Rush | NeuroCyte</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='quiz_rush.css') }}">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Press+Start+2P&display=swap"
+          rel="stylesheet">
+</head>
+
+<body class="quiz-rush-page">
+
+    <nav class="qr-navbar">
+        <a href="/game-zone" class="qr-logo">
+            NEURO<span>CYTE</span>
+        </a>
+
+        <a href="/game-zone" class="qr-back">
+            ← GAME ZONE
+        </a>
+    </nav>
+
+    <main class="qr-container">
+
+        <header class="qr-header">
+            <p class="qr-eyebrow">NEUROCYTE ARCADE // 002</p>
+            <h1>QUIZ <span>RUSH.</span></h1>
+            <p>Think fast. Answer smart. Earn your XP.</p>
+        </header>
+
+        <section class="qr-game-panel">
+
+            <div class="qr-hud">
+
+                <div class="qr-stat">
+                    <span>ROUND</span>
+                    <strong id="roundText">01 / 10</strong>
+                </div>
+
+                <div class="qr-stat">
+                    <span>XP</span>
+                    <strong id="xpText">000</strong>
+                </div>
+
+                <div class="qr-stat">
+                    <span>STREAK</span>
+                    <strong id="streakText">0 🔥</strong>
+                </div>
+
+            </div>
+
+            <div class="qr-progress">
+                <div id="progressFill"></div>
+            </div>
+
+            <div class="qr-timer-area">
+                <span>TIME LEFT</span>
+                <strong id="timerText">15</strong>
+            </div>
+<div class="qr-grade-input">
+    <label for="gradeInput">SELECT YOUR GRADE</label>
+
+    <select id="gradeInput">
+        {% for grade in range(1, 13) %}
+            <option value="Grade {{ grade }}"
+                {% if grade == 8 %}selected{% endif %}>
+                Grade {{ grade }}
+            </option>
+        {% endfor %}
+    </select>
+</div>
+            <div class="qr-question-area">
+                <div class="qr-topic-input">
+    <label for="topicInput">YOUR CHALLENGE TOPIC</label>
+
+    <input
+        type="text"
+        id="topicInput"
+        placeholder="Enter any topic..."
+        maxlength="100"
+    >
+</div>
+                <button id="startButton" class="qr-start-button">
+    START RUSH →
+</button>
+
+                <span class="qr-question-label">
+                    QUESTION 01
+                </span>
+
+                <h2 id="questionText">
+                    Your challenge will appear here.
+                </h2>
+
+                <div class="qr-options" id="optionsContainer">
+
+                    <button class="qr-option" disabled>
+                        <span>A</span>
+                        Option one
+                    </button>
+
+                    <button class="qr-option" disabled>
+                        <span>B</span>
+                        Option two
+                    </button>
+
+                    <button class="qr-option" disabled>
+                        <span>C</span>
+                        Option three
+                    </button>
+
+                    <button class="qr-option" disabled>
+                        <span>D</span>
+                        Option four
+                    </button>
+
+                </div>
+
+                <p id="feedbackText" class="qr-feedback">
+                    Your next challenge awaits.
+                </p>
+
+            </div>
+
+            <div class="qr-footer">
+                <span>STAY SHARP. STAY FAST.</span>
+                <span>NEUROCYTE © 2026</span>
+            </div>
+
+        </section>
+
+    </main>
+  <script>
+    window.materialQuiz = {{ material_questions | tojson if material_questions else 'null' }};
+    window.materialName = {{ material_name | tojson if material_name else 'null' }};
+</script>
+    
+    <script src="{{ url_for('static', filename='quiz_rush.js') }}"></script>
+
+</body>
+</html>
