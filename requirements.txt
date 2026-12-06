@@ -1,4 +1,4 @@
 flask
 python-dotenv
-google_genai
-gunicorn
+google-genai
+pypdf
