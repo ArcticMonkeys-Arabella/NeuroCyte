@@ -1,0 +1,122 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Game Zone | NeuroCyte</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
+          rel="stylesheet">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='game_zone.css') }}">
+</head>
+
+<body class="game-zone-page">
+
+    <nav class="gz-navbar">
+        <a href="/" class="gz-logo">
+            NEURO<span>CYTE</span>
+        </a>
+
+        <div class="gz-nav-links">
+            <a href="/">Home</a>
+            <a href="/studio">Studio</a>
+            <a href="/study-materials">Study Library</a>
+        </div>
+    </nav>
+
+    <main class="gz-container">
+
+        <header class="gz-hero">
+            <span class="gz-eyebrow">THE NEUROCYTE ARCADE</span>
+
+            <h1>
+                Play. <span>Think.</span> Grow.
+            </h1>
+
+            <p class="gz-subtitle">
+                Give your brain a challenge.
+                Explore interactive games, sharpen your thinking
+                and make every moment count.
+            </p>
+        </header>
+
+        <section class="gz-games-section">
+
+            <div class="gz-section-heading">
+                <div>
+                    <span class="gz-section-label">YOUR NEXT CHALLENGE</span>
+                    <h2>Choose your game</h2>
+                    <p>Pick a game and jump right in.</p>
+                </div>
+            </div>
+
+            <div class="gz-game-grid">
+
+                <article class="gz-game-card">
+
+                    <div class="gz-card-top">
+                        <div class="gz-game-icon">🧠</div>
+                        <span class="gz-game-tag">MEMORY GAME</span>
+                    </div>
+
+                    <h3>Memory Match</h3>
+
+                    <p>
+                        Test your memory, uncover matching pairs
+                        and see how well you remember.
+                    </p>
+
+                    <a href="/memory-match" class="gz-play-button">
+                        Play Memory Match <span>→</span>
+                    </a>
+
+                </article>
+
+                <article class="gz-game-card gz-quiz-card">
+
+                    <div class="gz-card-top">
+                        <div class="gz-game-icon">⚡</div>
+                        <span class="gz-game-tag">TIMED CHALLENGE</span>
+                    </div>
+
+                    <h3>Quiz Rush</h3>
+
+                    <p>
+                        Think fast, answer questions and race
+                        against the clock in your own AI-powered quiz.
+                    </p>
+
+                    <a href="/quiz-rush" class="gz-play-button">
+                        Play Quiz Rush <span>→</span>
+                    </a>
+
+                </article>
+
+            </div>
+
+        </section>
+
+        <section class="gz-bottom-note">
+            <span class="gz-note-icon">✦</span>
+            <p>
+                Learning doesn't have to feel like studying.
+                Make room for a little play.
+            </p>
+        </section>
+
+    </main>
+
+    <footer class="gz-footer">
+        <span>NEUROCYTE</span>
+        <p>Learn Smarter. Test Better.</p>
+    </footer>
+
+</body>
+</html>
