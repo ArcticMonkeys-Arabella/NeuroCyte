@@ -1,0 +1,224 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Study Library | NeuroCyte</title>
+
+    <!-- Study Library CSS -->
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='study_library.css') }}">
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Press+Start+2P&display=swap"
+          rel="stylesheet">
+</head>
+
+<body class="study-library-page">
+
+    <!-- NAVBAR -->
+    <nav class="sl-navbar">
+
+        <a href="/" class="sl-logo">
+            NEURO<span>CYTE</span>
+        </a>
+
+        <a href="/" class="sl-back">
+            ← DASHBOARD
+        </a>
+
+    </nav>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="sl-container">
+
+        <!-- PAGE HEADER -->
+        <header class="sl-header">
+
+            <p>NEUROCYTE // KNOWLEDGE VAULT</p>
+
+            <h1>
+                STUDY <span>LIBRARY.</span>
+            </h1>
+
+            <p>
+                Your notes. Your resources. Your learning space.
+            </p>
+
+        </header>
+
+
+        <!-- UPLOAD SECTION -->
+        <section class="sl-upload-panel">
+
+            <div class="sl-upload-icon">✦</div>
+
+            <h2>UPLOAD YOUR MATERIALS</h2>
+
+            <p>
+                Build your personal collection of study resources.
+            </p>
+
+            
+<!-- UPLOAD SECTION -->
+<section class="sl-upload-panel">
+
+    <div class="sl-upload-icon">✦</div>
+
+    <h2>UPLOAD YOUR MATERIALS</h2>
+
+    <p>
+        Build your personal collection of study resources.
+    </p>
+
+    <form
+        action="{{ url_for('study_materials') }}"
+        method="POST"
+        enctype="multipart/form-data"
+    >
+
+        <input
+            type="file"
+            id="fileInput"
+            name="files"
+            accept=".pdf,.doc,.docx,.ppt,.pptx,.png,.jpg,.jpeg"
+            multiple
+            required
+        >
+
+        <label for="fileInput" class="sl-upload-button">
+            + CHOOSE FILES
+        </label>
+
+        <button type="submit" class="sl-upload-button">
+            UPLOAD MATERIALS
+        </button>
+
+    </form>
+
+    <p class="sl-file-types">
+        PDF · DOCX · PPTX · PNG · JPG
+    </p>
+
+</section>
+
+
+         
+
+        <!-- LIBRARY SECTION -->
+        <section class="sl-library-section">
+
+            <div class="sl-section-heading">
+
+                <h2>MY MATERIALS</h2>
+
+                <span id="materialCount">
+                    0 FILES
+                </span>
+
+            </div>
+
+
+            <!-- MATERIALS WILL APPEAR HERE -->
+           <div id="materialsContainer" class="sl-materials-grid">
+
+    {% if materials %}
+
+        {% for material in materials %}
+
+            
+<div class="sl-material-card">
+
+    <h3>{{ material.filename }}</h3>
+
+    <span>{{ material.extension }}</span>
+
+    {% if material.extension == "PDF" %}
+
+        <iframe
+            src="{{ url_for('open_study_material', filename=material.filename) }}"
+            width="100%"
+            height="250"
+            title="{{ material.filename }}"
+        ></iframe>
+
+    {% elif material.extension in ["PNG", "JPG", "JPEG"] %}
+
+        <img
+            src="{{ url_for('open_study_material', filename=material.filename) }}"
+            alt="{{ material.filename }}"
+            class="sl-material-preview"
+        >
+
+    {% else %}
+
+        <div class="sl-material-icon">📄</div>
+
+        <p>Preview not available</p>
+
+    {% endif %}
+
+    <a
+        href="{{ url_for('open_study_material', filename=material.filename) }}"
+        target="_blank"
+        rel="noopener"
+    >
+        OPEN FILE →
+    </a>
+
+<form
+    action="{{ url_for('generate_material_quiz', filename=material.filename) }}"
+    method="POST"
+    class="sl-quiz-form"
+>
+    <label for="grade-{{ loop.index }}">QUIZ GRADE</label>
+
+    <select name="grade" id="grade-{{ loop.index }}">
+        {% for grade in range(1, 13) %}
+            <option value="Grade {{ grade }}"
+                {% if grade == 8 %}selected{% endif %}>
+                Grade {{ grade }}
+            </option>
+        {% endfor %}
+    </select>
+
+    <button type="submit" class="sl-upload-button">
+        GENERATE QUIZ →
+    </button>
+</form>
+
+    <form
+    action="{{ url_for('delete_study_material', filename=material.filename) }}"
+    method="POST"
+    onsubmit="return confirm('Are you sure you want to delete this material?');"
+>
+    <button type="submit" class="sl-delete-button">
+        DELETE FILE
+    </button>
+</form>
+
+</div>
+
+
+        {% endfor %}
+
+    {% else %}
+
+        <p class="sl-empty-state">
+            Your library is waiting for its first upload.
+        </p>
+
+    {% endif %}
+
+</div>
+
+        </section>
+
+    </main>
+
+</body>
+</html>
