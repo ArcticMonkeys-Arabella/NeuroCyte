@@ -4,6 +4,7 @@ import json
 from google import genai
 from google.genai import types
 
+MODEL_NAME = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
 
 def generate_quiz(topic, grade, difficulty, question_count):
 
@@ -64,7 +65,7 @@ def generate_quiz(topic, grade, difficulty, question_count):
     """
 
     response = client.models.generate_content(
-        model="gemini-3.5-flash-lite",
+        model=MODEL_NAME,
         contents=prompt,
         config=types.GenerateContentConfig(
             response_mime_type="application/json",
@@ -193,7 +194,7 @@ def generate_quiz_from_material(material_text, grade, question_count=10):
     """
 
     response = client.models.generate_content(
-        model="gemini-3.5-flash-lite",
+        model=MODEL_NAME,
         contents=prompt,
         config=types.GenerateContentConfig(
             response_mime_type="application/json",
@@ -278,7 +279,7 @@ def generate_quiz_from_material(material_text, grade, question_count=10):
     """
 
     response = client.models.generate_content(
-        model="gemini-3.5-flash-lite",
+        model=MODEL_NAME,
         contents=prompt,
         config=types.GenerateContentConfig(
             response_mime_type="application/json",
