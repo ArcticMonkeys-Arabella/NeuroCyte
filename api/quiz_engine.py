@@ -63,11 +63,13 @@ def generate_quiz(topic, grade, difficulty, question_count):
     - Keep explanations short and understandable.
     - Do not include markdown or text outside the JSON.
     """
+    print("GEMINI MODEL IN USE:", MODEL_NAME)
 
     response = client.models.generate_content(
         model=MODEL_NAME,
         contents=prompt,
         config=types.GenerateContentConfig(
+            
             response_mime_type="application/json",
             temperature=0.4
         )
