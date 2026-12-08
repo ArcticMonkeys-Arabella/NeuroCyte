@@ -4,7 +4,7 @@ import json
 from google import genai
 from google.genai import types
 
-MODEL_NAME = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+MODEL_NAME = os.getenv("GEMINI_MODEL", "gemini-3.1-flash-lite")
 
 def generate_quiz(topic, grade, difficulty, question_count):
 
