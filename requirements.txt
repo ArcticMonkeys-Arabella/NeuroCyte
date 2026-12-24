@@ -2,4 +2,8 @@ flask
 python-dotenv
 google-genai
 pypdf
+python-docx
+python-pptx
+Pillow
+pytesseract
 gunicorn
