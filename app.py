@@ -1,19 +1,19 @@
 
 from dotenv import load_dotenv
-
 load_dotenv()
 
 from flask import (
-    Flask,
-    render_template,
-    request,
-    redirect,
-    url_for,
-    flash,
-    send_from_directory
+    Flask, render_template, request, redirect,
+    url_for, flash, send_from_directory
 )
+
 from werkzeug.utils import secure_filename
+
 from pypdf import PdfReader
+from docx import Document
+from pptx import Presentation
+from PIL import Image
+import pytesseract
 
 import os
 
@@ -21,16 +21,14 @@ from api import api
 from api.quiz_engine import generate_quiz_from_material
 
 
+# --------------------------------------------------
+# APP CONFIGURATION
+# --------------------------------------------------
+
 app = Flask(__name__)
 
-# -------------------------------
-# STUDY LIBRARY CONFIGURATION
-# -------------------------------
-
 app.config["UPLOAD_FOLDER"] = os.path.join(
-    app.root_path,
-    "uploads",
-    "study_materials"
+    app.root_path, "uploads", "study_materials"
 )
 
 app.config["MAX_CONTENT_LENGTH"] = 20 * 1024 * 1024
@@ -41,28 +39,127 @@ app.secret_key = os.environ.get(
 )
 
 ALLOWED_EXTENSIONS = {
-    "pdf", "doc", "docx", "ppt", "pptx",
-    "png", "jpg", "jpeg"
+    "pdf",
+    "docx",
+    "pptx",
+    "png",
+    "jpg",
+    "jpeg"
 }
 
 os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
 
-# Register API
 app.register_blueprint(api)
 
 
-# -------------------------------
+# --------------------------------------------------
+# FILE VALIDATION
+# --------------------------------------------------
+
+def allowed_file(filename):
+    return (
+        "." in filename
+        and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
+    )
+
+
+# --------------------------------------------------
+# UNIVERSAL TEXT EXTRACTION ENGINE
+# --------------------------------------------------
+
+def extract_material_text(file_path):
+
+    extension = os.path.splitext(file_path)[1].lower()
+
+    # PDF EXTRACTION
+    if extension == ".pdf":
+
+        reader = PdfReader(file_path)
+
+        if reader.is_encrypted:
+            raise ValueError(
+                "This PDF is password-protected."
+            )
+
+        text = "\n".join(
+            page.extract_text() or ""
+            for page in reader.pages
+        )
+
+    # WORD DOCUMENT EXTRACTION
+    elif extension == ".docx":
+
+        document = Document(file_path)
+
+        extracted = []
+
+        for paragraph in document.paragraphs:
+            if paragraph.text.strip():
+                extracted.append(paragraph.text)
+
+        for table in document.tables:
+            for row in table.rows:
+                extracted.append(
+                    " | ".join(cell.text for cell in row.cells)
+                )
+
+        text = "\n".join(extracted)
+
+    # POWERPOINT EXTRACTION
+    elif extension == ".pptx":
+
+        presentation = Presentation(file_path)
+
+        extracted = []
+
+        for slide in presentation.slides:
+
+            for shape in slide.shapes:
+
+                if shape.has_text_frame:
+                    extracted.append(shape.text)
+
+                if shape.has_table:
+                    for row in shape.table.rows:
+                        extracted.append(
+                            " | ".join(
+                                cell.text for cell in row.cells
+                            )
+                        )
+
+        text = "\n".join(extracted)
+
+    # IMAGE OCR
+    elif extension in [".png", ".jpg", ".jpeg"]:
+
+        with Image.open(file_path) as image:
+            text = pytesseract.image_to_string(image)
+
+    else:
+        raise ValueError(
+            "This file format is not supported for quiz generation."
+        )
+
+    if not text.strip():
+        raise ValueError(
+            "No readable text was found in this file."
+        )
+
+    return text[:50000]
+
+
+# --------------------------------------------------
 # HOME
-# -------------------------------
+# --------------------------------------------------
 
 @app.route("/")
 def home():
     return render_template("index.html")
 
 
-# -------------------------------
+# --------------------------------------------------
 # STUDY LIBRARY
-# -------------------------------
+# --------------------------------------------------
 
 @app.route("/study-materials", methods=["GET", "POST"])
 def study_materials():
@@ -76,6 +173,7 @@ def study_materials():
             return redirect(url_for("study_materials"))
 
         files = request.files.getlist("files")
+
         uploaded_count = 0
 
         for file in files:
@@ -85,19 +183,33 @@ def study_materials():
 
             filename = secure_filename(file.filename)
 
-            extension = (
-                filename.rsplit(".", 1)[-1].lower()
-                if "." in filename else ""
-            )
-
-            if extension not in ALLOWED_EXTENSIONS:
+            if not allowed_file(filename):
                 continue
 
-            file.save(os.path.join(upload_folder, filename))
+            save_path = os.path.join(
+                upload_folder,
+                filename
+            )
+
+            # Avoid overwriting an existing upload.
+            base, extension = os.path.splitext(filename)
+            counter = 1
+
+            while os.path.exists(save_path):
+                filename = f"{base}_{counter}{extension}"
+                save_path = os.path.join(
+                    upload_folder,
+                    filename
+                )
+                counter += 1
+
+            file.save(save_path)
             uploaded_count += 1
 
         if uploaded_count:
-            flash(f"{uploaded_count} file(s) uploaded successfully!")
+            flash(
+                f"{uploaded_count} file(s) uploaded successfully!"
+            )
         else:
             flash("No valid files were uploaded.")
 
@@ -107,7 +219,10 @@ def study_materials():
 
     for filename in os.listdir(upload_folder):
 
-        file_path = os.path.join(upload_folder, filename)
+        file_path = os.path.join(
+            upload_folder,
+            filename
+        )
 
         if os.path.isfile(file_path):
 
@@ -129,9 +244,9 @@ def study_materials():
     )
 
 
-# -------------------------------
+# --------------------------------------------------
 # OPEN STUDY MATERIAL
-# -------------------------------
+# --------------------------------------------------
 
 @app.route("/study-materials/open/<filename>")
 def open_study_material(filename):
@@ -145,9 +260,9 @@ def open_study_material(filename):
     )
 
 
-# -------------------------------
-# GENERATE QUIZ FROM PDF
-# -------------------------------
+# --------------------------------------------------
+# GENERATE QUIZ FROM ANY SUPPORTED MATERIAL
+# --------------------------------------------------
 
 @app.route(
     "/study-materials/generate-quiz/<filename>",
@@ -156,10 +271,6 @@ def open_study_material(filename):
 def generate_material_quiz(filename):
 
     safe_filename = secure_filename(filename)
-
-    if not safe_filename.lower().endswith(".pdf"):
-        flash("Only PDF files can be used to generate quizzes.")
-        return redirect(url_for("study_materials"))
 
     file_path = os.path.join(
         app.config["UPLOAD_FOLDER"],
@@ -172,28 +283,12 @@ def generate_material_quiz(filename):
 
     try:
 
-        # Read PDF
-        reader = PdfReader(file_path)
+        material_text = extract_material_text(file_path)
 
-        if reader.is_encrypted:
-            flash("This PDF is password-protected.")
-            return redirect(url_for("study_materials"))
-
-        # Extract text
-        material_text = "\n".join(
-            page.extract_text() or ""
-            for page in reader.pages
+        grade = request.form.get(
+            "grade",
+            "Grade 8"
         )
-
-        if not material_text.strip():
-            flash("No readable text found in this PDF.")
-            return redirect(url_for("study_materials"))
-
-        # Limit source text
-        material_text = material_text[:50000]
-
-        # Get selected grade
-        grade = request.form.get("grade", "Grade 8")
 
         valid_grades = [
             f"Grade {i}" for i in range(1, 13)
@@ -202,35 +297,39 @@ def generate_material_quiz(filename):
         if grade not in valid_grades:
             grade = "Grade 8"
 
-        # Generate questions using Gemini
         questions = generate_quiz_from_material(
             material_text=material_text,
             grade=grade,
             question_count=10
         )
 
-        # Open Quiz Rush with PDF questions
+        if not isinstance(questions, list) or not questions:
+            raise ValueError(
+                "The AI returned no usable questions."
+            )
+
         return render_template(
             "quiz_rush.html",
             material_questions=questions,
             material_name=safe_filename
         )
 
-    except RuntimeError:
-        flash("Gemini API key is not configured.")
+    except Exception as error:
 
-    except Exception:
         app.logger.exception(
-            "Document quiz generation failed"
+            "Material quiz generation failed"
         )
-        flash("Could not generate a quiz from this PDF.")
+
+        flash(
+            f"Quiz generation failed: {str(error)}"
+        )
 
     return redirect(url_for("study_materials"))
 
 
-# -------------------------------
+# --------------------------------------------------
 # DELETE STUDY MATERIAL
-# -------------------------------
+# --------------------------------------------------
 
 @app.route(
     "/study-materials/delete/<filename>",
@@ -254,9 +353,9 @@ def delete_study_material(filename):
     return redirect(url_for("study_materials"))
 
 
-# -------------------------------
+# --------------------------------------------------
 # STUDIO
-# -------------------------------
+# --------------------------------------------------
 
 @app.route("/studio")
 def studio():
@@ -280,9 +379,9 @@ def studio():
     )
 
 
-# -------------------------------
-# GENERATE
-# -------------------------------
+# --------------------------------------------------
+# TOPIC QUIZ GENERATION
+# --------------------------------------------------
 
 @app.route("/generate", methods=["POST"])
 def generate():
@@ -303,9 +402,9 @@ def generate():
     )
 
 
-# -------------------------------
-# GAMES
-# -------------------------------
+# --------------------------------------------------
+# GAME ZONE
+# --------------------------------------------------
 
 @app.route("/memory-match")
 def memory_match():
@@ -322,9 +421,9 @@ def quiz_rush():
     return render_template("quiz_rush.html")
 
 
-# -------------------------------
+# --------------------------------------------------
 # RUN APPLICATION
-# -------------------------------
+# --------------------------------------------------
 
 if __name__ == "__main__":
     app.run(debug=True)
