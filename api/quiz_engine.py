@@ -1,194 +1,229 @@
 
 import os
 import json
+
 from google import genai
 from google.genai import types
 
 
-MODEL_NAME = os.getenv("GEMINI_MODEL", "gemini-3.1-flash-lite")
+# --------------------------------------------------
+# CONFIGURATION
+# --------------------------------------------------
+
+MODEL_NAME = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
 
 def get_client():
+    """Create and return the Gemini API client."""
+
     api_key = os.getenv("GEMINI_API_KEY")
 
     if not api_key:
-        raise RuntimeError("Gemini API key is not configured.")
+        raise RuntimeError("GEMINI_API_KEY is missing.")
 
     return genai.Client(
         api_key=api_key,
         http_options=types.HttpOptions(
-            timeout=120000,
-            retry_options=types.HttpRetryOptions(
-                attempts=1
-            )
+            timeout=120000
         )
     )
 
 
-def validate_questions(response, question_count):
+# --------------------------------------------------
+# RESPONSE VALIDATION
+# --------------------------------------------------
 
-    if not response.text:
+def validate_questions(response, question_count):
+    """Parse and validate Gemini's generated questions."""
+
+    if not response or not response.text:
         raise ValueError("Gemini returned an empty response.")
 
-    result = json.loads(response.text)
-    questions = result.get("questions", [])
+    try:
+        result = json.loads(response.text)
+    except json.JSONDecodeError as error:
+        raise ValueError("Gemini returned invalid JSON.") from error
+
+    if not isinstance(result, dict):
+        raise ValueError("Invalid response format.")
+
+    questions = result.get("questions")
 
     if not isinstance(questions, list):
-        raise ValueError("Gemini returned an invalid question list.")
+        raise ValueError("Invalid question list.")
 
     if len(questions) != question_count:
-        raise ValueError("AI returned an incorrect number of questions.")
+        raise ValueError(
+            f"Expected {question_count} questions, "
+            f"but received {len(questions)}."
+        )
 
-    for question in questions:
+    for index, question in enumerate(questions, start=1):
 
         if not isinstance(question, dict):
-            raise ValueError("An invalid question was returned.")
+            raise ValueError(f"Question {index} has an invalid format.")
 
-        if not isinstance(question.get("options"), list):
-            raise ValueError("Invalid answer options.")
+        question_text = question.get("question")
+        options = question.get("options")
+        answer = question.get("answer")
+        explanation = question.get("explanation")
 
-        if len(question["options"]) != 4:
-            raise ValueError("Each question must have four options.")
+        if not isinstance(question_text, str) or not question_text.strip():
+            raise ValueError(f"Question {index} is missing its text.")
 
-        if question.get("answer") not in question["options"]:
-            raise ValueError("Invalid correct answer.")
+        if not isinstance(options, list) or len(options) != 4:
+            raise ValueError(f"Question {index} must have four options.")
 
-        if not question.get("question") or not question.get("explanation"):
-            raise ValueError("Question information is incomplete.")
+        if not all(isinstance(option, str) and option.strip() for option in options):
+            raise ValueError(f"Question {index} has invalid options.")
+
+        if len(set(options)) != 4:
+            raise ValueError(f"Question {index} has duplicate options.")
+
+        if answer not in options:
+            raise ValueError(f"Question {index} has an invalid answer.")
+
+        if not isinstance(explanation, str) or not explanation.strip():
+            raise ValueError(f"Question {index} is missing its explanation.")
 
     return questions
 
 
+# --------------------------------------------------
+# SHARED QUIZ GENERATOR
+# --------------------------------------------------
+
+def generate_questions(prompt, question_count):
+    """Send a prompt to Gemini and return validated questions."""
+
+    if not isinstance(question_count, int) or not 1 <= question_count <= 20:
+        raise ValueError("Question count must be between 1 and 20.")
+
+    client = get_client()
+
+    response = client.models.generate_content(
+        model=MODEL_NAME,
+        contents=prompt,
+        config=types.GenerateContentConfig(
+            response_mime_type="application/json",
+            temperature=0.4
+        )
+    )
+
+    return validate_questions(response, question_count)
+
+
+# --------------------------------------------------
+# TOPIC-BASED QUIZ GENERATION
+# --------------------------------------------------
+
 def generate_quiz(topic, grade, difficulty, question_count):
 
-    if not isinstance(question_count, int) or not 1 <= question_count <= 20:
-        raise ValueError("Question count must be between 1 and 20.")
-
-    client = get_client()
+    if not isinstance(topic, str) or not topic.strip():
+        raise ValueError("Please enter a valid quiz topic.")
 
     prompt = f"""
-    Create exactly {question_count} educational multiple-choice questions.
+You are an educational quiz generator.
 
-    Topic: {topic}
-    Student's academic level: {grade}
-    Difficulty: {difficulty}
+Generate a quiz for a student in grade {grade}.
 
-    IMPORTANT:
-    - Adapt every question to the selected grade level.
-    - Use vocabulary, concepts and explanations appropriate for {grade}.
-    - Do not make questions unnecessarily advanced or too elementary.
-    - Match the requested difficulty while staying within the student's grade-level curriculum.
-    - Test understanding and application, not just memorisation.
+Topic: {topic}
+Difficulty: {difficulty}
+Number of questions: {question_count}
 
-    Return a JSON object with this structure:
-    {{
-        "questions": [
-            {{
-                "question": "Question text",
-                "options": [
-                    "Option A",
-                    "Option B",
-                    "Option C",
-                    "Option D"
-                ],
-                "answer": "Exact correct option",
-                "explanation": "Short explanation"
-            }}
-        ]
-    }}
+RULES:
+- Generate exactly {question_count} multiple-choice questions.
+- Match the difficulty to the student's grade and selected level.
+- Each question must have exactly four distinct options.
+- Only one option must be correct.
+- The answer must exactly match one of the four options.
+- Include a short, accurate explanation.
+- Avoid repeated questions.
+- Make questions educational and meaningful.
+- Return valid JSON only.
 
-    Rules:
-    - Exactly four options per question.
-    - Only one correct answer.
-    - The answer must exactly match one of the options.
-    - Questions must be factually accurate.
-    - Match the requested difficulty.
-    - Keep explanations short and understandable.
-    - Do not include markdown or text outside the JSON.
-    """
+Use this exact JSON structure:
 
-    print("GEMINI MODEL IN USE:", MODEL_NAME)
+{{
+    "questions": [
+        {{
+            "question": "Question text",
+            "options": [
+                "Option A",
+                "Option B",
+                "Option C",
+                "Option D"
+            ],
+            "answer": "Exact correct option",
+            "explanation": "Short explanation"
+        }}
+    ]
+}}
+"""
 
-    response = client.models.generate_content(
-        model=MODEL_NAME,
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            response_mime_type="application/json",
-            temperature=0.4
-        )
-    )
-
-    return validate_questions(response, question_count)
+    return generate_questions(prompt, question_count)
 
 
-def generate_quiz_from_material(material_text, grade, question_count=10):
+# --------------------------------------------------
+# UPLOADED MATERIAL QUIZ GENERATION
+# --------------------------------------------------
 
-    if not isinstance(question_count, int) or not 1 <= question_count <= 20:
-        raise ValueError("Question count must be between 1 and 20.")
+def generate_quiz_from_material(
+    material_text,
+    grade,
+    question_count=10
+):
 
-    if not material_text or not material_text.strip():
-        raise ValueError("The PDF does not contain readable text.")
+    if not isinstance(material_text, str) or not material_text.strip():
+        raise ValueError("The uploaded material contains no readable text.")
 
-    # Limit PDF content to reduce request size.
-    material_text = material_text[:12000]
-
-    print("PDF TEXT LENGTH:", len(material_text))
-    print("GEMINI MODEL IN USE:", MODEL_NAME)
-
-    client = get_client()
+    # Prevent excessively large prompts.
+    material_text = material_text[:50000]
 
     prompt = f"""
-    You are generating a study quiz from an uploaded educational document.
+You are an educational quiz generator.
 
-    Student's academic level: {grade}
-    Number of questions required: {question_count}
+Create a quiz using the uploaded study material.
 
-    DOCUMENT CONTENT:
-    ---
-    {material_text}
-    ---
+Student grade: {grade}
+Number of questions: {question_count}
 
-    IMPORTANT RULES:
-    - Use the document as the sole source of factual information.
-    - Do not introduce facts that are not supported by the document.
-    - Do not invent information if the document is unclear.
-    - Adapt the vocabulary to the student's academic level.
-    - Test understanding and application, not just memorisation.
-    - Avoid duplicate or repetitive questions.
+DOCUMENT CONTENT:
+-----------------
+{material_text}
+-----------------
 
-    Return a JSON object with this structure:
-    {{
-        "questions": [
-            {{
-                "question": "Question text",
-                "options": [
-                    "Option A",
-                    "Option B",
-                    "Option C",
-                    "Option D"
-                ],
-                "answer": "Exact correct option",
-                "explanation": "Short explanation based on the document"
-            }}
-        ]
-    }}
+IMPORTANT RULES:
+- Use the document as the sole source of factual information.
+- Do not introduce unsupported facts.
+- Do not invent information if the document is unclear.
+- Match the vocabulary to the student's grade.
+- Test understanding and application, not just memorisation.
+- Avoid duplicate or repetitive questions.
+- Generate exactly {question_count} questions.
+- Each question must have exactly four distinct options.
+- Only one option must be correct.
+- The answer must exactly match one of the options.
+- Include a short explanation based on the document.
+- Return valid JSON only.
 
-    RULES:
-    - Generate exactly {question_count} questions.
-    - Exactly four options per question.
-    - Only one correct answer.
-    - The answer must exactly match one option.
-    - Keep explanations short and understandable.
-    - Return JSON only.
-    """
+Use this exact JSON structure:
 
-    response = client.models.generate_content(
-        model=MODEL_NAME,
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            response_mime_type="application/json",
-            temperature=0.4
-        )
-    )
+{{
+    "questions": [
+        {{
+            "question": "Question text",
+            "options": [
+                "Option A",
+                "Option B",
+                "Option C",
+                "Option D"
+            ],
+            "answer": "Exact correct option",
+            "explanation": "Short explanation based on the document"
+        }}
+    ]
+}}
+"""
 
-    return validate_questions(response, question_count)
+    return generate_questions(prompt, question_count)
