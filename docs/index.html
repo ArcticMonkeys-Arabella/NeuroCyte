@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#10091f">
+  <title>Star Glitcher | NeuroCyte</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    :root{color-scheme:dark;--bg:#0b0715;--panel:#151027;--purple:#a879ff;--pink:#ed8cff;--muted:#a99bbd;--line:#302447}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#2a174b 0%,#10091f 48%,#090611 100%);color:#f8f2ff;font-family:Inter,system-ui,sans-serif;display:grid;place-items:center;padding:22px;overflow-x:hidden}
+    body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d8bfff 1px,transparent 1px);background-size:37px 37px;mask-image:linear-gradient(to bottom,#000,transparent 85%)}
+    .shell{width:min(760px,100%);position:relative}
+    .top{display:flex;justify-content:space-between;align-items:center;margin:0 2px 18px}
+    .brand{font-weight:800;letter-spacing:.16em;font-size:13px}.brand span{color:var(--purple)}
+    .live{font-size:10px;font-weight:800;letter-spacing:.12em;color:#c9a9ff;border:1px solid #65449a;background:#25163b;padding:8px 11px;border-radius:99px}
+    .card{border:1px solid #382951;background:linear-gradient(145deg,rgba(30,20,49,.97),rgba(15,11,27,.97));border-radius:24px;padding:clamp(18px,4vw,30px);box-shadow:0 24px 90px #0008,inset 0 1px #ffffff0d}
+    .eyebrow{text-align:center;color:#c7a8f4;font-size:10px;font-weight:800;letter-spacing:.2em;margin:2px 0 14px}
+    h1{font-family:"Press Start 2P",monospace;text-align:center;font-size:clamp(19px,4vw,31px);line-height:1.65;margin:0;color:#fff;text-shadow:0 0 24px #b477ff66}
+    .sub{text-align:center;color:#b8a9cb;font-size:13px;margin:10px 0 23px}
+    .load-head{display:flex;justify-content:space-between;gap:12px;color:#d8c8ed;font-size:11px;font-weight:700;margin-bottom:9px}
+    .track{height:10px;border-radius:99px;background:#302342;overflow:hidden;border:1px solid #4a3563}
+    .bar{height:100%;width:34%;border-radius:99px;background:linear-gradient(90deg,#8052db,#e08cff,#a879ff);box-shadow:0 0 18px #b477ff;animation:travel 1.45s ease-in-out infinite alternate}
+    @keyframes travel{from{transform:translateX(-25%);width:25%}to{transform:translateX(210%);width:42%}}
+    .status{text-align:center;color:#9f8db7;font-size:11px;margin:10px 0 24px;min-height:16px}
+    .game-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+    .game-title{font-size:12px;font-weight:800;letter-spacing:.14em;color:#f0e5ff}
+    .stats{display:flex;gap:14px;color:#cbb8e6;font-size:11px;font-weight:700}
+    .stats b{color:#fff}
+    canvas{display:block;width:100%;height:270px;background:linear-gradient(180deg,#160e2a,#0d0a19);border:1px solid #45315f;border-radius:15px;touch-action:none}
+    .controls{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:13px;color:#a99bbd;font-size:11px}
+    .keys{display:flex;gap:6px;align-items:center}
+    kbd{font:700 10px Inter,sans-serif;color:#e8d8ff;background:#302342;border:1px solid #5a4376;border-radius:6px;padding:5px 7px}
+    .touch{display:none;gap:8px}
+    .touch button{border:1px solid #624887;background:#28183f;color:#fff;border-radius:10px;padding:9px 16px;font-size:17px}
+    .foot{text-align:center;color:#766987;font-size:10px;margin:17px 0 0}
+    .overlay{position:absolute;inset:0;display:grid;place-items:center;background:#0c0716d9;border-radius:15px;text-align:center;padding:20px}
+    .overlay strong{display:block;font-family:"Press Start 2P",monospace;font-size:13px;line-height:2;color:#f1e5ff}
+    .overlay span{display:block;color:#b9a7ce;font-size:12px;margin-top:8px}
+    .game-wrap{position:relative}
+    @media(max-width:560px){body{padding:13px}.top{margin-bottom:12px}.card{border-radius:19px}canvas{height:250px}.keys{display:none}.touch{display:flex}.controls{font-size:10px}}
+    @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <div class="top"><div class="brand">NEURO<span>CYTE</span></div><div class="live" id="systemPill">● SYSTEM WAKING</div></div>
+    <section class="card">
+      <div class="eyebrow">A MINI ARCADE EXPERIENCE</div>
+      <h1>STAR<br>GLITCHER</h1>
+      <p class="sub">Catch the stars. Dodge the glitches. Get ready to learn.</p>
+      <div class="load-head"><span>NEUROCYTE INITIALIZATION</span><span id="loadLabel">CONNECTING</span></div>
+      <div class="track"><div class="bar" id="loadBar"></div></div>
+      <div class="status" id="status">Waking up the learning universe...</div>
+      <div class="game-head">
+        <div class="game-title">✦ STAR RUN</div>
+        <div class="stats"><span>SCORE <b id="score">0</b></span><span>BEST <b id="best">0</b></span><span>♥ <b id="lives">3</b></span></div>
+      </div>
+      <div class="game-wrap">
+        <canvas id="game" width="700" height="330" aria-label="Star Glitcher mini game. Move the purple ship to catch stars and avoid glitches."></canvas>
+        <div class="overlay" id="overlay">
+          <div><strong>READY, PLAYER?</strong><span>Move with ← → or A / D. Catch ✦ and dodge glitches.</span></div>
+        </div>
+      </div>
+      <div class="controls">
+        <span class="keys"><kbd>←</kbd><kbd>→</kbd> or <kbd>A</kbd><kbd>D</kbd> to move</span>
+        <span class="touch"><button id="leftBtn" aria-label="Move left">←</button><button id="rightBtn" aria-label="Move right">→</button></span>
+        <span>Stars +10 · Glitch −1 life</span>
+      </div>
+    </section>
+    <p class="foot">NO WAITING ROOM. JUST ONE QUICK GAME WHILE WE BOOT UP.</p>
+  </main>
+<script>
+(() => {
+  // Keep this URL pointed at the existing NeuroCyte Render web service.
+  const BACKEND = "https://neurocyte-test.onrender.com/health";
+  const APP_URL = "https://neurocyte-test.onrender.com/";
+  const canvas = document.getElementById("game");
+  const ctx = canvas.getContext("2d");
+  const overlay = document.getElementById("overlay");
+  const scoreEl = document.getElementById("score");
+  const bestEl = document.getElementById("best");
+  const livesEl = document.getElementById("lives");
+  const statusEl = document.getElementById("status");
+  const pill = document.getElementById("systemPill");
+  let score = 0, lives = 3, running = false, ready = false, last = 0, spawn = 0, objects = [];
+  let player = {x:350,y:286,w:42,h:22,speed:390};
+  const keys = {left:false,right:false};
+  let best = Number(localStorage.getItem("starGlitcherBest") || 0);
+  bestEl.textContent = best;
+
+  function resizeCanvas(){
+    // Keep a stable game coordinate system; CSS scales it for small screens.
+    canvas.width = 700; canvas.height = 330;
+  }
+  resizeCanvas();
+
+  function startGame(){
+    if(running || ready) return;
+    running = true;
+    overlay.style.display = "none";
+    last = performance.now();
+    requestAnimationFrame(loop);
+  }
+  function endGame(){
+    running = false;
+    if(score > best){ best = score; localStorage.setItem("starGlitcherBest", best); bestEl.textContent = best; }
+    overlay.style.display = "grid";
+    overlay.innerHTML = `<div><strong>RUN COMPLETE</strong><span>Final score: ${score} · Best: ${best}<br>New round starting...</span></div>`;
+    setTimeout(() => {
+      if(!ready && !running){
+        lives = 3; livesEl.textContent = lives;
+        overlay.style.display = "none";
+        startGame();
+      }
+    }, 1100);
+  }
+  function addObject(){
+    const glitch = Math.random() < .32;
+    objects.push({x:24+Math.random()*652,y:-20,size:glitch?17:13,speed:glitch?190+Math.random()*90:145+Math.random()*95,type:glitch?"glitch":"star",spin:Math.random()*6});
+  }
+  function drawPlayer(){
+    ctx.save(); ctx.translate(player.x,player.y);
+    ctx.shadowBlur=22;ctx.shadowColor="#b77aff";
+    ctx.fillStyle="#b78aff";ctx.beginPath();ctx.moveTo(0,-16);ctx.lineTo(22,12);ctx.lineTo(0,6);ctx.lineTo(-22,12);ctx.closePath();ctx.fill();
+    ctx.shadowBlur=10;ctx.shadowColor="#ed8cff";ctx.fillStyle="#fff0ff";ctx.beginPath();ctx.arc(0,0,4,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+  }
+  function drawObject(o){
+    ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.spin);
+    if(o.type==="star"){
+      ctx.shadowBlur=16;ctx.shadowColor="#ffe58a";ctx.fillStyle="#ffe58a";
+      ctx.beginPath();for(let i=0;i<10;i++){const r=i%2?o.size*.43:o.size;const a=-Math.PI/2+i*Math.PI/5;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);}ctx.closePath();ctx.fill();
+    }else{
+      ctx.shadowBlur=13;ctx.shadowColor="#ff5cba";ctx.fillStyle="#ff5cba";ctx.fillRect(-o.size/2,-o.size/2,o.size,o.size);
+      ctx.fillStyle="#35132f";ctx.fillRect(-4,-2,8,4);
+    }
+    ctx.restore();
+  }
+  function loop(now){
+    if(!running || ready) return;
+    const dt=Math.min((now-last)/1000,.035);last=now;spawn+=dt;
+    if(spawn>.48){addObject();spawn=0;}
+    if(keys.left) player.x-=player.speed*dt;
+    if(keys.right) player.x+=player.speed*dt;
+    player.x=Math.max(25,Math.min(675,player.x));
+    ctx.clearRect(0,0,700,330);
+    // subtle starfield
+    ctx.fillStyle="#ffffff22";for(let i=0;i<34;i++){const x=(i*97)%700,y=(i*53+now*.018)%330;ctx.fillRect(x,y,2,2);}
+    for(let i=objects.length-1;i>=0;i--){
+      const o=objects[i];o.y+=o.speed*dt;o.spin+=dt*(o.type==="star"?1.4:-1.8);drawObject(o);
+      if(Math.abs(o.x-player.x)<24+o.size/2 && Math.abs(o.y-player.y)<22){
+        if(o.type==="star"){
+          score+=10;scoreEl.textContent=score;
+          if(score>best){best=score;bestEl.textContent=best;localStorage.setItem("starGlitcherBest",best);}
+        }
+        else{lives--;livesEl.textContent=lives;}
+        objects.splice(i,1);continue;
+      }
+      if(o.y>350)objects.splice(i,1);
+    }
+    drawPlayer();
+    if(lives<=0){endGame();return;}
+    requestAnimationFrame(loop);
+  }
+
+  function setKey(e,down){
+    const k=e.key.toLowerCase();
+    if(["arrowleft","arrowright","a","d"," "].includes(k)) e.preventDefault();
+    if(k==="arrowleft"||k==="a") keys.left=down;
+    if(k==="arrowright"||k==="d") keys.right=down;
+    if(down && !running && !ready) startGame();
+  }
+  window.addEventListener("keydown",e=>setKey(e,true));
+  window.addEventListener("keyup",e=>setKey(e,false));
+  canvas.addEventListener("pointerdown",e=>{startGame();const r=canvas.getBoundingClientRect();player.x=((e.clientX-r.left)/r.width)*700;});
+  canvas.addEventListener("pointermove",e=>{if(e.buttons){const r=canvas.getBoundingClientRect();player.x=((e.clientX-r.left)/r.width)*700;}});
+  function holdButton(id,dir){
+    const b=document.getElementById(id);
+    b.addEventListener("pointerdown",e=>{e.preventDefault();keys[dir]=true;startGame();});
+    ["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev,()=>keys[dir]=false));
+  }
+  holdButton("leftBtn","left");holdButton("rightBtn","right");
+  overlay.addEventListener("click",startGame);
+
+  async function checkServer(){
+    if(ready) return;
+    try{
+      const controller=new AbortController();
+      const timeout=setTimeout(()=>controller.abort(),7000);
+      let response;
+      try {
+        response=await fetch(BACKEND,{method:"GET",cache:"no-store",signal:controller.signal});
+      } finally {
+        clearTimeout(timeout);
+      }
+      if(response && response.ok){
+        ready=true;running=false;
+        pill.textContent="● SYSTEM ONLINE";pill.style.color="#9fffd0";pill.style.borderColor="#397d68";
+        document.getElementById("loadLabel").textContent="ONLINE";
+        document.getElementById("loadBar").style.animation="none";
+        document.getElementById("loadBar").style.width="100%";
+        statusEl.textContent="NeuroCyte is ready. Launching...";
+        overlay.style.display="grid";
+        overlay.innerHTML="<div><strong>SYSTEM ONLINE</strong><span>Welcome to NeuroCyte ✦</span></div>";
+        setTimeout(()=>location.replace(APP_URL),650);
+        return;
+      }
+    }catch(e){}
+    statusEl.textContent="Still powering up... keep catching stars ✦";
+    setTimeout(checkServer,2500);
+  }
+  // Start the mini-game immediately; health checks run independently.
+  startGame();
+  checkServer();
+})();
+</script>
+</body>
+</html>
+
+
+
