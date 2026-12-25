@@ -4,7 +4,7 @@ load_dotenv()
 
 from flask import (
     Flask, render_template, request, redirect,
-    url_for, flash, send_from_directory
+    url_for, flash, send_from_directory, jsonify
 )
 
 from werkzeug.utils import secure_filename
@@ -146,6 +146,22 @@ def extract_material_text(file_path):
         )
 
     return text[:50000]
+
+
+# --------------------------------------------------
+# HEALTH CHECK — STAR GLITCHER
+# --------------------------------------------------
+
+@app.route("/health", methods=["GET"])
+def health():
+    response = jsonify({
+        "status": "ok",
+        "service": "NeuroCyte"
+    })
+
+    response.headers["Access-Control-Allow-Origin"] = "*"
+
+    return response
 
 
 # --------------------------------------------------
