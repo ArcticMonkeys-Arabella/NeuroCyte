@@ -1,0 +1,663 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Flashcards | NeuroCyte</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Press+Start+2P&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            background:
+                radial-gradient(ellipse at 15% 10%, #30205c 0%, transparent 40%),
+                radial-gradient(ellipse at 85% 90%, #24134a 0%, transparent 40%),
+                #0d0b19;
+            color: #f5f1ff;
+            font-family: 'Inter', sans-serif;
+            padding: 30px 6%;
+        }
+
+        button {
+            font-family: inherit;
+            cursor: pointer;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 65px;
+        }
+
+        .logo {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 15px;
+            color: #d8baff;
+            text-shadow: 0 0 18px #a66cff;
+        }
+
+        .back-link {
+            color: #cbb8f3;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+            border: 1px solid #51406e;
+            padding: 11px 17px;
+            border-radius: 10px;
+            transition: 0.2s;
+        }
+
+        .back-link:hover {
+            background: #291d42;
+            border-color: #b58aff;
+        }
+
+        .heading {
+            text-align: center;
+            margin-bottom: 35px;
+        }
+
+        .eyebrow {
+            color: #c49cff;
+            font-size: 11px;
+            letter-spacing: 3px;
+            font-weight: 800;
+            margin-bottom: 17px;
+        }
+
+        h1 {
+            font-size: clamp(28px, 5vw, 46px);
+            font-weight: 800;
+            letter-spacing: -1.5px;
+            margin-bottom: 12px;
+        }
+
+        .subtitle {
+            color: #aaa0c1;
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        .material-name {
+            color: #d6b9ff;
+            font-weight: 700;
+        }
+
+        .stats {
+            max-width: 750px;
+            margin: 35px auto 25px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+        }
+
+        .stat {
+            background: #171326;
+            border: 1px solid #33264e;
+            border-radius: 13px;
+            padding: 17px 10px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 25px;
+            font-weight: 800;
+            margin-bottom: 6px;
+        }
+
+        .stat-label {
+            color: #a99cbe;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .progress-section {
+            max-width: 750px;
+            margin: 0 auto 28px;
+        }
+
+        .progress-info {
+            display: flex;
+            justify-content: space-between;
+            color: #bcb1d0;
+            font-size: 12px;
+            margin-bottom: 10px;
+        }
+
+        .progress-track {
+            height: 8px;
+            border-radius: 20px;
+            background: #292139;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #9864ff, #d5a3ff);
+            border-radius: 20px;
+            transition: width 0.3s ease;
+        }
+
+        .deck {
+            max-width: 750px;
+            margin: auto;
+        }
+
+        .card-counter {
+            text-align: center;
+            color: #a99cbe;
+            font-size: 12px;
+            font-weight: 700;
+            margin-bottom: 15px;
+        }
+
+        .flashcard {
+            min-height: 300px;
+            perspective: 1200px;
+            cursor: pointer;
+            outline: none;
+        }
+
+        .card-inner {
+            position: relative;
+            width: 100%;
+            min-height: 300px;
+            transform-style: preserve-3d;
+            transition: transform 0.55s ease;
+        }
+
+        .flashcard.flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            inset: 0;
+            min-height: 300px;
+            padding: 35px;
+            border: 1px solid #65458f;
+            border-radius: 22px;
+            background: linear-gradient(145deg, #211934, #171224);
+            box-shadow: 0 15px 55px #00000055, 0 0 30px #9864ff15;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+
+        .card-back {
+            transform: rotateY(180deg);
+            background: linear-gradient(145deg, #2b1c43, #191329);
+            border-color: #a276df;
+        }
+
+        .card-label {
+            color: #c49cff;
+            font-size: 10px;
+            letter-spacing: 3px;
+            font-weight: 800;
+            margin-bottom: 24px;
+        }
+
+        .card-content {
+            font-size: clamp(19px, 3vw, 26px);
+            line-height: 1.6;
+            font-weight: 700;
+            max-width: 600px;
+            overflow-wrap: anywhere;
+        }
+
+        .flip-hint {
+            position: absolute;
+            bottom: 22px;
+            color: #9285a9;
+            font-size: 11px;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin: 25px 0;
+        }
+
+        .btn {
+            border: 1px solid #51406e;
+            background: #211a31;
+            color: #e9ddff;
+            padding: 12px 20px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 700;
+            transition: 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            border-color: #bd91ff;
+        }
+
+        .primary {
+            background: linear-gradient(110deg, #8051d8, #a66be9);
+            border: none;
+            color: white;
+        }
+
+        .known {
+            background: #17382f;
+            border-color: #367d64;
+            color: #9af0c8;
+        }
+
+        .revision {
+            background: #392a1d;
+            border-color: #8c633d;
+            color: #ffd09c;
+        }
+
+        .navigation {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 45px;
+        }
+
+        .navigation .btn {
+            min-width: 115px;
+        }
+
+        .completion {
+            display: none;
+            max-width: 600px;
+            margin: 35px auto;
+            padding: 35px;
+            text-align: center;
+            border: 1px solid #7651a7;
+            background: #1b1530;
+            border-radius: 20px;
+        }
+
+        .completion h2 {
+            font-size: 27px;
+            margin-bottom: 12px;
+        }
+
+        .completion p {
+            color: #bcb1d0;
+            line-height: 1.7;
+            margin-bottom: 20px;
+        }
+
+        .empty-state {
+            max-width: 600px;
+            margin: 50px auto;
+            text-align: center;
+            color: #c7b9dd;
+            line-height: 1.8;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 22px 5%;
+            }
+
+            .topbar {
+                margin-bottom: 45px;
+            }
+
+            .logo {
+                font-size: 11px;
+            }
+
+            .card-face {
+                padding: 25px;
+            }
+
+            .stats {
+                gap: 7px;
+            }
+
+            .stat {
+                padding: 14px 5px;
+            }
+
+            .stat-number {
+                font-size: 21px;
+            }
+
+            .btn {
+                padding: 11px 14px;
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="topbar">
+        <div class="logo">NEUROCYTE</div>
+        <a href="{{ url_for('study_materials') }}" class="back-link">
+            ← Study Library
+        </a>
+    </header>
+
+    <main>
+        <section class="heading">
+            <div class="eyebrow">AI LEARNING STUDIO</div>
+            <h1>Flashcard Lab</h1>
+            <p class="subtitle">
+                Your notes, transformed into active recall.
+                <br>
+                Material: <span class="material-name">{{ material_name }}</span>
+            </p>
+        </section>
+
+        {% if flashcards %}
+
+        <section class="stats">
+            <div class="stat">
+                <div class="stat-number" id="totalCount">0</div>
+                <div class="stat-label">TOTAL CARDS</div>
+            </div>
+
+            <div class="stat">
+                <div class="stat-number" id="knownCount">0</div>
+                <div class="stat-label">KNOWN</div>
+            </div>
+
+            <div class="stat">
+                <div class="stat-number" id="revisionCount">0</div>
+                <div class="stat-label">NEEDS REVISION</div>
+            </div>
+        </section>
+
+        <section class="progress-section">
+            <div class="progress-info">
+                <span>Deck progress</span>
+                <span id="progressText">0% completed</span>
+            </div>
+
+            <div class="progress-track">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+        </section>
+
+        <section class="deck" id="deck">
+
+            <div class="card-counter" id="cardCounter">
+                CARD 1 / 10
+            </div>
+
+            <div
+                class="flashcard"
+                id="flashcard"
+                role="button"
+                tabindex="0"
+                aria-label="Flashcard. Press Enter or Space to flip."
+                aria-pressed="false"
+            >
+                <div class="card-inner">
+
+                    <div class="card-face card-front">
+                        <div class="card-label">QUESTION</div>
+                        <div class="card-content" id="questionText"></div>
+                        <div class="flip-hint">Click to reveal answer ↻</div>
+                    </div>
+
+                    <div class="card-face card-back">
+                        <div class="card-label">ANSWER</div>
+                        <div class="card-content" id="answerText"></div>
+                        <div class="flip-hint">Click to return to question ↻</div>
+                    </div>
+
+                </div>
+            </div>
+
+            <div class="controls">
+                <button class="btn known" onclick="markCard('known')">
+                    ✓ Known
+                </button>
+
+                <button class="btn revision" onclick="markCard('revision')">
+                    ↻ Needs Revision
+                </button>
+
+                <button class="btn" onclick="shuffleCards()">
+                    ⤨ Shuffle
+                </button>
+            </div>
+
+            <div class="navigation">
+                <button class="btn" onclick="previousCard()">
+                    ← Previous
+                </button>
+
+                <button class="btn primary" onclick="nextCard()">
+                    Next →
+                </button>
+            </div>
+
+        </section>
+
+        <section class="completion" id="completion">
+            <h2>Deck completed!</h2>
+            <p id="completionMessage"></p>
+
+            <button class="btn primary" onclick="restartDeck()">
+                Review Again ↻
+            </button>
+
+            <button class="btn" onclick="reviewRevision()">
+                Review Revision Cards
+            </button>
+        </section>
+
+        {% else %}
+
+        <section class="empty-state">
+            <h2>No flashcards available yet.</h2>
+            <p>Please return to your Study Library and try generating them again.</p>
+            <br>
+            <a href="{{ url_for('study_materials') }}" class="back-link">
+                Return to Study Library
+            </a>
+        </section>
+
+        {% endif %}
+    </main>
+
+    {% if flashcards %}
+    <script>
+        const originalCards = {{ flashcards | tojson }};
+
+        let cards = originalCards.map((card, index) => ({
+            ...card,
+            originalId: index
+        }));
+
+        let currentIndex = 0;
+        let isFlipped = false;
+
+        const cardStatus = {};
+
+        const flashcard = document.getElementById("flashcard");
+
+        function updateCard() {
+            if (!cards.length) return;
+
+            const card = cards[currentIndex];
+
+            document.getElementById("questionText").textContent =
+                card.question;
+
+            document.getElementById("answerText").textContent =
+                card.answer;
+
+            document.getElementById("cardCounter").textContent =
+                `CARD ${currentIndex + 1} / ${cards.length}`;
+
+            flashcard.classList.remove("flipped");
+            flashcard.setAttribute("aria-pressed", "false");
+            isFlipped = false;
+
+            updateStats();
+        }
+
+        function flipCard() {
+            isFlipped = !isFlipped;
+
+            flashcard.classList.toggle("flipped", isFlipped);
+            flashcard.setAttribute(
+                "aria-pressed",
+                String(isFlipped)
+            );
+        }
+
+        flashcard.addEventListener("click", flipCard);
+
+        flashcard.addEventListener("keydown", function(event) {
+            if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                flipCard();
+            }
+        });
+
+        function updateStats() {
+            const known = Object.values(cardStatus)
+                .filter(status => status === "known").length;
+
+            const revision = Object.values(cardStatus)
+                .filter(status => status === "revision").length;
+
+            const completed = known + revision;
+            const total = cards.length;
+
+            const percentage = total
+                ? Math.round((completed / total) * 100)
+                : 0;
+
+            document.getElementById("totalCount").textContent = total;
+            document.getElementById("knownCount").textContent = known;
+            document.getElementById("revisionCount").textContent = revision;
+
+            document.getElementById("progressText").textContent =
+                `${percentage}% completed`;
+
+            document.getElementById("progressFill").style.width =
+                `${percentage}%`;
+        }
+
+        function markCard(status) {
+            const id = cards[currentIndex].originalId;
+
+            cardStatus[id] = status;
+
+            updateStats();
+
+            if (currentIndex < cards.length - 1) {
+                nextCard();
+            } else {
+                showCompletion();
+            }
+        }
+
+        function nextCard() {
+            if (currentIndex < cards.length - 1) {
+                currentIndex++;
+                updateCard();
+            } else {
+                showCompletion();
+            }
+        }
+
+        function previousCard() {
+            if (currentIndex > 0) {
+                currentIndex--;
+                updateCard();
+            }
+        }
+
+        function shuffleCards() {
+            for (let i = cards.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+
+                [cards[i], cards[j]] = [cards[j], cards[i]];
+            }
+
+            currentIndex = 0;
+
+            document.getElementById("completion").style.display = "none";
+            document.getElementById("deck").style.display = "block";
+
+            updateCard();
+        }
+
+        function showCompletion() {
+            document.getElementById("deck").style.display = "none";
+
+            const known = Object.values(cardStatus)
+                .filter(status => status === "known").length;
+
+            const revision = Object.values(cardStatus)
+                .filter(status => status === "revision").length;
+
+            document.getElementById("completionMessage").textContent =
+                `You marked ${known} cards as Known and ${revision} for Revision. ` +
+                `You reviewed ${known + revision} of ${cards.length} cards.`;
+
+            document.getElementById("completion").style.display = "block";
+        }
+
+        function restartDeck() {
+            currentIndex = 0;
+
+            document.getElementById("completion").style.display = "none";
+            document.getElementById("deck").style.display = "block";
+
+            updateCard();
+        }
+
+        function reviewRevision() {
+            const revisionCards = cards.filter(
+                card => cardStatus[card.originalId] === "revision"
+            );
+
+            if (!revisionCards.length) {
+                alert("No cards marked for revision. Great work!");
+                return;
+            }
+
+            cards = revisionCards;
+            currentIndex = 0;
+
+            document.getElementById("completion").style.display = "none";
+            document.getElementById("deck").style.display = "block";
+
+            updateCard();
+        }
+
+        updateCard();
+    </script>
+    {% endif %}
+
+</body>
+</html>
