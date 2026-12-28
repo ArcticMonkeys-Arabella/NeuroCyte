@@ -1,0 +1,454 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Learning Studio | NeuroCyte</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+ <style>
+       
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+:root {
+    --bg: #090711;
+    --surface: #120e1d;
+    --surface-light: #1b1429;
+    --purple: #b98aff;
+    --purple-bright: #c9a5ff;
+    --text: #f7f2ff;
+    --muted: #a99bbd;
+    --border: rgba(190, 145, 255, 0.17);
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    min-height: 100vh;
+    background:
+        radial-gradient(ellipse at 50% 0%, rgba(111, 56, 174, 0.15), transparent 48%),
+        var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    overflow-x: hidden;
+}
+
+/* NAVIGATION */
+
+.navbar {
+    height: 78px;
+    padding: 0 7%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(11, 8, 19, 0.88);
+    backdrop-filter: blur(18px);
+    border-bottom: 1px solid var(--border);
+}
+
+.logo {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700;
+    font-size: 25px;
+    color: var(--purple-bright);
+    letter-spacing: 1.5px;
+    text-shadow: 0 0 22px rgba(185, 138, 255, 0.25);
+}
+
+.nav-links {
+    display: flex;
+    align-items: center;
+    gap: 32px;
+}
+
+.nav-links a {
+    color: #b9aecb;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    position: relative;
+    transition: color 0.25s ease;
+}
+
+.nav-links a::after {
+    content: "";
+    position: absolute;
+    width: 0;
+    height: 2px;
+    left: 0;
+    bottom: -8px;
+    background: var(--purple);
+    transition: width 0.25s ease;
+}
+
+.nav-links a:hover,
+.nav-links a.active {
+    color: var(--purple-bright);
+}
+
+.nav-links a:hover::after,
+.nav-links a.active::after {
+    width: 100%;
+}
+
+/* HERO */
+
+.hero {
+    text-align: center;
+    padding: 105px 20px 65px;
+    position: relative;
+}
+
+.eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 10px 19px;
+    border: 1px solid rgba(185, 138, 255, 0.4);
+    border-radius: 50px;
+    color: var(--purple-bright);
+    background: rgba(105, 61, 155, 0.16);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 2.2px;
+    box-shadow: 0 0 25px rgba(147, 89, 215, 0.08);
+}
+
+h1 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: clamp(42px, 6vw, 72px);
+    font-weight: 700;
+    letter-spacing: -3px;
+    line-height: 1.1;
+    margin-top: 28px;
+}
+
+h1 span {
+    color: var(--purple);
+    text-shadow: 0 0 35px rgba(185, 138, 255, 0.2);
+}
+
+.hero p {
+    max-width: 620px;
+    margin: 23px auto 0;
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.9;
+    font-weight: 400;
+}
+
+/* TOOL GRID */
+
+.tools {
+    max-width: 1160px;
+    margin: 0 auto;
+    padding: 30px 25px 110px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 25px;
+}
+
+/* CARDS */
+
+.tool-card {
+    position: relative;
+    overflow: hidden;
+    min-height: 245px;
+    padding: 34px;
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    background: linear-gradient(
+        145deg,
+        rgba(32, 23, 49, 0.95),
+        rgba(16, 12, 26, 0.98)
+    );
+    transition: transform 0.3s ease,
+                border-color 0.3s ease,
+                box-shadow 0.3s ease;
+}
+
+.tool-card::before {
+    content: "";
+    position: absolute;
+    width: 210px;
+    height: 210px;
+    top: -120px;
+    right: -100px;
+    background: rgba(165, 105, 255, 0.13);
+    filter: blur(65px);
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+.tool-card:hover {
+    transform: translateY(-7px);
+    border-color: rgba(185, 138, 255, 0.65);
+    box-shadow:
+        0 15px 45px rgba(0, 0, 0, 0.3),
+        0 0 30px rgba(139, 80, 208, 0.12);
+}
+
+.tool-icon {
+    width: 58px;
+    height: 58px;
+    display: grid;
+    place-items: center;
+    border-radius: 17px;
+    background: linear-gradient(145deg, #38234f, #241633);
+    border: 1px solid rgba(185, 138, 255, 0.2);
+    font-size: 26px;
+    margin-bottom: 27px;
+    box-shadow: 0 7px 22px rgba(0, 0, 0, 0.2);
+}
+
+.tool-card h2 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 23px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    margin-bottom: 12px;
+    position: relative;
+}
+
+.tool-card p {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.85;
+    max-width: 410px;
+    position: relative;
+}
+
+.tool-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 25px;
+    color: var(--purple-bright);
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: gap 0.25s ease, color 0.25s ease;
+}
+
+.tool-link:hover {
+    gap: 13px;
+    color: white;
+}
+
+/* STATUS LABELS */
+
+.coming {
+    position: absolute;
+    top: 29px;
+    right: 29px;
+    color: #d0b5f5;
+    background: rgba(133, 83, 190, 0.2);
+    border: 1px solid rgba(185, 138, 255, 0.16);
+    border-radius: 30px;
+    padding: 7px 12px;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 1.1px;
+}
+
+/* FOOTER */
+
+footer {
+    padding: 28px 20px;
+    text-align: center;
+    border-top: 1px solid var(--border);
+    color: #81728f;
+    font-size: 11px;
+    letter-spacing: 1.2px;
+}
+
+/* ANIMATIONS */
+
+@keyframes fadeUp {
+    from {
+        opacity: 0;
+        transform: translateY(18px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.hero {
+    animation: fadeUp 0.7s ease both;
+}
+
+.tool-card {
+    animation: fadeUp 0.7s ease both;
+}
+
+.tool-card:nth-child(2) {
+    animation-delay: 0.1s;
+}
+
+.tool-card:nth-child(3) {
+    animation-delay: 0.2s;
+}
+
+.tool-card:nth-child(4) {
+    animation-delay: 0.3s;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 800px) {
+    .navbar {
+        padding: 0 5%;
+    }
+
+    .nav-links {
+        gap: 17px;
+    }
+
+    .tools {
+        gap: 18px;
+    }
+
+    .tool-card {
+        padding: 25px;
+    }
+}
+
+@media (max-width: 650px) {
+    .navbar {
+        height: auto;
+        padding: 20px;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .nav-links {
+        gap: 17px;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    .hero {
+        padding: 75px 20px 45px;
+    }
+
+    h1 {
+        letter-spacing: -1.5px;
+    }
+
+    .tools {
+        grid-template-columns: 1fr;
+        padding: 20px 18px 75px;
+    }
+
+    .tool-card {
+        min-height: 225px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+    </style>
+</head>
+
+<body>
+
+    <nav class="navbar">
+        <div class="logo">NEUROCYTE</div>
+
+        <div class="nav-links">
+            <a href="/">Home</a>
+            <a href="/#features">Features</a>
+            <a href="/#generator">Generator</a>
+            <a href="/studio">Studio</a>
+            <a href="/ai-learning" class="active">AI Learning</a>
+        </div>
+    </nav>
+
+    <section class="hero">
+        <div class="eyebrow">✦ INTELLIGENT LEARNING SPACE</div>
+
+        <h1>AI Learning <span>Studio.</span></h1>
+
+        <p>
+            Your personal learning companion.
+            Create smarter study resources, understand your progress
+            and make every study session count.
+        </p>
+    </section>
+
+    <section class="tools">
+
+        <div class="tool-card">
+            <div class="tool-icon">🗂️</div>
+            <span class="coming">COMING NEXT</span>
+            <h2>AI Flashcards</h2>
+            <p>
+                Transform your notes into interactive flashcards.
+                Practise active recall and track what you know.
+            </p>
+            <a href="#" class="tool-link">Explore tool →</a>
+        </div>
+
+        <div class="tool-card">
+            <div class="tool-icon">📊</div>
+            <span class="coming">COMING NEXT</span>
+            <h2>Analysis Reports</h2>
+            <p>
+                Discover your strengths, identify weaker topics
+                and understand your quiz performance.
+            </p>
+            <a href="#" class="tool-link">Explore tool →</a>
+        </div>
+
+        <div class="tool-card">
+            <div class="tool-icon">🧠</div>
+            <span class="coming">COMING SOON</span>
+            <h2>AI Study Guide</h2>
+            <p>
+                Turn complicated material into clear explanations,
+                summaries and important concepts.
+            </p>
+            <a href="#" class="tool-link">Explore tool →</a>
+        </div>
+
+        <div class="tool-card">
+            <div class="tool-icon">🎯</div>
+            <span class="coming">COMING SOON</span>
+            <h2>Revision Planner</h2>
+            <p>
+                Build organised revision schedules and keep track
+                of your learning goals.
+            </p>
+            <a href="#" class="tool-link">Explore tool →</a>
+        </div>
+
+    </section>
+
+    <footer>
+        NEUROCYTE © 2026 · THE FUTURE OF SMART LEARNING
+    </footer>
+
+</body>
+</html>
