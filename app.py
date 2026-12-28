@@ -3,8 +3,14 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from flask import (
-    Flask, render_template, request, redirect,
-    url_for, flash, send_from_directory, jsonify
+    Flask,
+    render_template,
+    request,
+    redirect,
+    url_for,
+    flash,
+    send_from_directory,
+    jsonify
 )
 
 from werkzeug.utils import secure_filename
@@ -12,13 +18,17 @@ from werkzeug.utils import secure_filename
 from pypdf import PdfReader
 from docx import Document
 from pptx import Presentation
-from PIL import Image
+from PIL import Image, ImageOps, ImageFilter
 import pytesseract
 
 import os
+import logging
 
 from api import api
-from api.quiz_engine import generate_quiz_from_material
+from api.quiz_engine import (
+    generate_quiz_from_material,
+    generate_flashcards
+)
 
 
 # --------------------------------------------------
@@ -28,7 +38,9 @@ from api.quiz_engine import generate_quiz_from_material
 app = Flask(__name__)
 
 app.config["UPLOAD_FOLDER"] = os.path.join(
-    app.root_path, "uploads", "study_materials"
+    app.root_path,
+    "uploads",
+    "study_materials"
 )
 
 app.config["MAX_CONTENT_LENGTH"] = 20 * 1024 * 1024
@@ -47,7 +59,12 @@ ALLOWED_EXTENSIONS = {
     "jpeg"
 }
 
-os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
+os.makedirs(
+    app.config["UPLOAD_FOLDER"],
+    exist_ok=True
+)
+
+logging.basicConfig(level=logging.INFO)
 
 app.register_blueprint(api)
 
@@ -57,9 +74,11 @@ app.register_blueprint(api)
 # --------------------------------------------------
 
 def allowed_file(filename):
+
     return (
         "." in filename
-        and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
+        and filename.rsplit(".", 1)[1].lower()
+        in ALLOWED_EXTENSIONS
     )
 
 
@@ -71,6 +90,8 @@ def extract_material_text(file_path):
 
     extension = os.path.splitext(file_path)[1].lower()
 
+    text = ""
+
     # PDF EXTRACTION
     if extension == ".pdf":
 
@@ -81,10 +102,14 @@ def extract_material_text(file_path):
                 "This PDF is password-protected."
             )
 
-        text = "\n".join(
-            page.extract_text() or ""
-            for page in reader.pages
-        )
+        extracted = []
+
+        for page in reader.pages:
+            extracted.append(
+                page.extract_text() or ""
+            )
+
+        text = "\n".join(extracted)
 
     # WORD DOCUMENT EXTRACTION
     elif extension == ".docx":
@@ -94,13 +119,18 @@ def extract_material_text(file_path):
         extracted = []
 
         for paragraph in document.paragraphs:
+
             if paragraph.text.strip():
                 extracted.append(paragraph.text)
 
         for table in document.tables:
+
             for row in table.rows:
+
                 extracted.append(
-                    " | ".join(cell.text for cell in row.cells)
+                    " | ".join(
+                        cell.text for cell in row.cells
+                    )
                 )
 
         text = "\n".join(extracted)
@@ -120,10 +150,13 @@ def extract_material_text(file_path):
                     extracted.append(shape.text)
 
                 if shape.has_table:
+
                     for row in shape.table.rows:
+
                         extracted.append(
                             " | ".join(
-                                cell.text for cell in row.cells
+                                cell.text
+                                for cell in row.cells
                             )
                         )
 
@@ -132,24 +165,74 @@ def extract_material_text(file_path):
     # IMAGE OCR
     elif extension in [".png", ".jpg", ".jpeg"]:
 
-        with Image.open(file_path) as image:
-            text = pytesseract.image_to_string(image)
+        try:
+
+            with Image.open(file_path) as image:
+
+                image = ImageOps.exif_transpose(image)
+
+                image = image.convert("RGB")
+
+                # Resize extremely large images.
+                max_dimension = 2500
+
+                if max(image.size) > max_dimension:
+
+                    image.thumbnail(
+                        (max_dimension, max_dimension),
+                        Image.Resampling.LANCZOS
+                    )
+
+                # Improve OCR readability.
+                image = ImageOps.grayscale(image)
+
+                image = ImageOps.autocontrast(image)
+
+                image = image.filter(
+                    ImageFilter.SHARPEN
+                )
+
+                text = pytesseract.image_to_string(
+                    image,
+                    config="--psm 6"
+                )
+
+        except Exception as error:
+
+            app.logger.exception(
+                "Image OCR failed."
+            )
+
+            raise ValueError(
+                "Could not read text from this image."
+            ) from error
 
     else:
+
         raise ValueError(
-            "This file format is not supported for quiz generation."
+            "This file format is not supported."
         )
 
-    if not text.strip():
+    if not text or not text.strip():
+
         raise ValueError(
             "No readable text was found in this file."
         )
 
-    return text[:50000]
+    text = text.replace("\x00", "").strip()
+
+    app.logger.info(
+        "Material extracted successfully. "
+        "Extension: %s | Characters: %s",
+        extension,
+        len(text)
+    )
+
+    return text[:30000]
 
 
 # --------------------------------------------------
-# HEALTH CHECK — STAR GLITCHER
+# HEALTH CHECK
 # --------------------------------------------------
 
 @app.route("/health", methods=["GET"])
@@ -160,7 +243,9 @@ def health():
         "service": "NeuroCyte"
     })
 
-    response.headers["Access-Control-Allow-Origin"] = "*"
+    response.headers[
+        "Access-Control-Allow-Origin"
+    ] = "*"
 
     return response
 
@@ -171,6 +256,7 @@ def health():
 
 @app.route("/")
 def home():
+
     return render_template("index.html")
 
 
@@ -178,7 +264,10 @@ def home():
 # STUDY LIBRARY
 # --------------------------------------------------
 
-@app.route("/study-materials", methods=["GET", "POST"])
+@app.route(
+    "/study-materials",
+    methods=["GET", "POST"]
+)
 def study_materials():
 
     upload_folder = app.config["UPLOAD_FOLDER"]
@@ -186,8 +275,12 @@ def study_materials():
     if request.method == "POST":
 
         if "files" not in request.files:
+
             flash("No files were selected.")
-            return redirect(url_for("study_materials"))
+
+            return redirect(
+                url_for("study_materials")
+            )
 
         files = request.files.getlist("files")
 
@@ -208,29 +301,38 @@ def study_materials():
                 filename
             )
 
-            # Avoid overwriting an existing upload.
             base, extension = os.path.splitext(filename)
+
             counter = 1
 
             while os.path.exists(save_path):
+
                 filename = f"{base}_{counter}{extension}"
+
                 save_path = os.path.join(
                     upload_folder,
                     filename
                 )
+
                 counter += 1
 
             file.save(save_path)
+
             uploaded_count += 1
 
         if uploaded_count:
+
             flash(
                 f"{uploaded_count} file(s) uploaded successfully!"
             )
+
         else:
+
             flash("No valid files were uploaded.")
 
-        return redirect(url_for("study_materials"))
+        return redirect(
+            url_for("study_materials")
+        )
 
     materials = []
 
@@ -265,7 +367,9 @@ def study_materials():
 # OPEN STUDY MATERIAL
 # --------------------------------------------------
 
-@app.route("/study-materials/open/<filename>")
+@app.route(
+    "/study-materials/open/<filename>"
+)
 def open_study_material(filename):
 
     safe_filename = secure_filename(filename)
@@ -278,7 +382,7 @@ def open_study_material(filename):
 
 
 # --------------------------------------------------
-# GENERATE QUIZ FROM ANY SUPPORTED MATERIAL
+# GENERATE QUIZ FROM STUDY MATERIAL
 # --------------------------------------------------
 
 @app.route(
@@ -295,8 +399,12 @@ def generate_material_quiz(filename):
     )
 
     if not os.path.isfile(file_path):
+
         flash("Study material not found.")
-        return redirect(url_for("study_materials"))
+
+        return redirect(
+            url_for("study_materials")
+        )
 
     try:
 
@@ -308,11 +416,18 @@ def generate_material_quiz(filename):
         )
 
         valid_grades = [
-            f"Grade {i}" for i in range(1, 13)
+            f"Grade {i}"
+            for i in range(1, 13)
         ]
 
         if grade not in valid_grades:
             grade = "Grade 8"
+
+        app.logger.info(
+            "Generating quiz for %s. Text length: %s",
+            safe_filename,
+            len(material_text)
+        )
 
         questions = generate_quiz_from_material(
             material_text=material_text,
@@ -321,6 +436,7 @@ def generate_material_quiz(filename):
         )
 
         if not isinstance(questions, list) or not questions:
+
             raise ValueError(
                 "The AI returned no usable questions."
             )
@@ -334,14 +450,16 @@ def generate_material_quiz(filename):
     except Exception as error:
 
         app.logger.exception(
-            "Material quiz generation failed"
+            "Material quiz generation failed."
         )
 
         flash(
             f"Quiz generation failed: {str(error)}"
         )
 
-    return redirect(url_for("study_materials"))
+        return redirect(
+            url_for("study_materials")
+        )
 
 
 # --------------------------------------------------
@@ -362,12 +480,18 @@ def delete_study_material(filename):
     )
 
     if os.path.isfile(file_path):
+
         os.remove(file_path)
+
         flash("Material deleted successfully!")
+
     else:
+
         flash("File not found.")
 
-    return redirect(url_for("study_materials"))
+    return redirect(
+        url_for("study_materials")
+    )
 
 
 # --------------------------------------------------
@@ -397,13 +521,15 @@ def studio():
 
 
 # --------------------------------------------------
-# AI LEARNING STUDIO — NEW SECTION
+# AI LEARNING STUDIO
 # --------------------------------------------------
 
 @app.route("/ai-learning")
 def ai_learning():
 
-    return render_template("ai_learning.html")
+    return render_template(
+        "ai_learning.html"
+    )
 
 
 # --------------------------------------------------
@@ -418,7 +544,10 @@ def generate():
     difficulty = request.form.get("difficulty")
     question_count = request.form.get("question_count")
 
-    print("RECEIVED GRADE:", repr(grade))
+    app.logger.info(
+        "Received topic quiz request. Grade: %s",
+        grade
+    )
 
     return render_template(
         "quiz.html",
@@ -435,18 +564,26 @@ def generate():
 
 @app.route("/memory-match")
 def memory_match():
-    return render_template("memory_match.html")
+
+    return render_template(
+        "memory_match.html"
+    )
 
 
 @app.route("/game-zone")
 def game_zone():
-    return render_template("game_zone.html")
+
+    return render_template(
+        "game_zone.html"
+    )
 
 
 @app.route("/quiz-rush")
 def quiz_rush():
-    return render_template("quiz_rush.html")
 
+    return render_template(
+        "quiz_rush.html"
+    )
 
 
 # --------------------------------------------------
@@ -459,8 +596,6 @@ def quiz_rush():
 )
 def generate_material_flashcards(filename):
 
-    from api.quiz_engine import generate_flashcards
-
     safe_filename = secure_filename(filename)
 
     file_path = os.path.join(
@@ -469,21 +604,38 @@ def generate_material_flashcards(filename):
     )
 
     if not os.path.isfile(file_path):
+
         flash("Study material not found.")
-        return redirect(url_for("study_materials"))
+
+        return redirect(
+            url_for("study_materials")
+        )
 
     try:
+
         material_text = extract_material_text(file_path)
 
-        grade = request.form.get("grade", "8")
+        grade = request.form.get(
+            "grade",
+            "8"
+        )
 
         try:
             grade = int(grade)
+
         except (TypeError, ValueError):
             grade = 8
 
         if not 1 <= grade <= 12:
             grade = 8
+
+        app.logger.info(
+            "Generating flashcards for %s. "
+            "Grade: %s | Text length: %s",
+            safe_filename,
+            grade,
+            len(material_text)
+        )
 
         cards = generate_flashcards(
             material_text=material_text,
@@ -491,20 +643,37 @@ def generate_material_flashcards(filename):
             card_count=10
         )
 
+        if not isinstance(cards, list) or not cards:
+
+            raise ValueError(
+                "The AI returned no usable flashcards."
+            )
+
         return render_template(
             "flashcards.html",
             flashcards=cards,
             material_name=safe_filename
         )
 
-    except Exception:
-        app.logger.exception("Flashcard generation failed")
-        flash("Flashcard generation failed. Please try again.")
-        return redirect(url_for("study_materials"))
+    except Exception as error:
+
+        app.logger.exception(
+            "Flashcard generation failed."
+        )
+
+        flash(
+            f"Flashcard generation failed: {str(error)}"
+        )
+
+        return redirect(
+            url_for("study_materials")
+        )
+
 
 # --------------------------------------------------
 # RUN APPLICATION
 # --------------------------------------------------
 
 if __name__ == "__main__":
+
     app.run(debug=True)
