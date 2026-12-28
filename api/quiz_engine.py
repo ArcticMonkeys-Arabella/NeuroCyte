@@ -227,3 +227,84 @@ Use this exact JSON structure:
 """
 
     return generate_questions(prompt, question_count)
+
+
+
+# --------------------------------------------------
+# AI FLASHCARD GENERATION
+# --------------------------------------------------
+
+def generate_flashcards(material_text, grade, card_count=10):
+    """Generate flashcards strictly from uploaded study material."""
+
+    if not isinstance(material_text, str) or not material_text.strip():
+        raise ValueError("No readable study material provided.")
+
+    if not isinstance(card_count, int) or not 5 <= card_count <= 20:
+        raise ValueError("Card count must be between 5 and 20.")
+
+    material_text = material_text[:30000]
+
+    prompt = f"""
+You are NeuroCyte, an educational flashcard generator.
+
+Create {card_count} useful flashcards for a Grade {grade} student.
+
+Use ONLY the information in the supplied study material.
+Do not invent facts or introduce unsupported information.
+Keep questions clear and answers concise.
+Avoid duplicate cards.
+Match vocabulary to the student's grade.
+
+STUDY MATERIAL:
+----------------
+{material_text}
+----------------
+
+Return valid JSON only, using this exact structure:
+
+{{
+    "flashcards": [
+        {{
+            "question": "A clear question",
+            "answer": "A concise, accurate answer"
+        }}
+    ]
+}}
+"""
+
+    client = get_client()
+
+    response = client.models.generate_content(
+        model=MODEL_NAME,
+        contents=prompt,
+        config=types.GenerateContentConfig(
+            response_mime_type="application/json",
+            temperature=0.4
+        )
+    )
+
+    if not response or not response.text:
+        raise ValueError("Gemini returned an empty response.")
+
+    try:
+        result = json.loads(response.text)
+    except json.JSONDecodeError as error:
+        raise ValueError("Gemini returned invalid JSON.") from error
+
+    cards = result.get("flashcards") if isinstance(result, dict) else None
+
+    if not isinstance(cards, list) or len(cards) != card_count:
+        raise ValueError("Invalid flashcard response.")
+
+    for card in cards:
+        if not isinstance(card, dict):
+            raise ValueError("Invalid flashcard format.")
+
+        if not isinstance(card.get("question"), str) or not card["question"].strip():
+            raise ValueError("A flashcard is missing its question.")
+
+        if not isinstance(card.get("answer"), str) or not card["answer"].strip():
+            raise ValueError("A flashcard is missing its answer.")
+
+    return cards
