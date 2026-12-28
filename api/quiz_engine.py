@@ -1,6 +1,9 @@
 
 import os
 import json
+import time
+import logging
+import re
 
 from google import genai
 from google.genai import types
@@ -10,8 +13,31 @@ from google.genai import types
 # CONFIGURATION
 # --------------------------------------------------
 
-MODEL_NAME = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+MODEL_NAME = os.getenv(
+    "GEMINI_MODEL",
+    "gemini-3.5-flash-lite"
+)
 
+logger = logging.getLogger(__name__)
+
+MAX_MATERIAL_CHARS = 30000
+MAX_RETRIES = 3
+
+RETRYABLE_ERRORS = (
+    "429",
+    "500",
+    "502",
+    "503",
+    "504",
+    "RESOURCE_EXHAUSTED",
+    "UNAVAILABLE",
+    "INTERNAL",
+)
+
+
+# --------------------------------------------------
+# GEMINI CLIENT
+# --------------------------------------------------
 
 def get_client():
     """Create and return the Gemini API client."""
@@ -30,22 +56,114 @@ def get_client():
 
 
 # --------------------------------------------------
-# RESPONSE VALIDATION
+# TEXT CLEANING
 # --------------------------------------------------
 
-def validate_questions(response, question_count):
-    """Parse and validate Gemini's generated questions."""
+def clean_material_text(material_text):
+    """Clean and limit extracted study material."""
+
+    if not isinstance(material_text, str):
+        raise ValueError("Study material must be text.")
+
+    material_text = material_text.replace("\x00", "")
+    material_text = re.sub(r"[ \t]+", " ", material_text)
+    material_text = re.sub(r"\n{3,}", "\n\n", material_text)
+    material_text = material_text.strip()
+
+    if not material_text:
+        raise ValueError(
+            "The uploaded material contains no readable text."
+        )
+
+    return material_text[:MAX_MATERIAL_CHARS]
+
+
+# --------------------------------------------------
+# GEMINI REQUEST WITH RETRIES
+# --------------------------------------------------
+
+def generate_with_retry(prompt):
+    """Generate content and retry temporary Gemini failures."""
+
+    client = get_client()
+
+    for attempt in range(MAX_RETRIES):
+
+        try:
+            response = client.models.generate_content(
+                model=MODEL_NAME,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    temperature=0.4
+                )
+            )
+
+            if not response or not response.text:
+                raise ValueError(
+                    "Gemini returned an empty response."
+                )
+
+            return response
+
+        except Exception as error:
+
+            error_message = str(error).upper()
+
+            retryable = any(
+                code in error_message
+                for code in RETRYABLE_ERRORS
+            )
+
+            if not retryable or attempt == MAX_RETRIES - 1:
+                logger.exception(
+                    "Gemini generation failed."
+                )
+                raise
+
+            wait_time = 2 ** (attempt + 1)
+
+            logger.warning(
+                "Temporary Gemini error. "
+                "Retrying in %s seconds. Attempt %s/%s.",
+                wait_time,
+                attempt + 1,
+                MAX_RETRIES
+            )
+
+            time.sleep(wait_time)
+
+    raise RuntimeError("Gemini generation failed.")
+
+
+# --------------------------------------------------
+# JSON PARSING
+# --------------------------------------------------
+
+def parse_json_response(response):
 
     if not response or not response.text:
         raise ValueError("Gemini returned an empty response.")
 
     try:
-        result = json.loads(response.text)
+        return json.loads(response.text)
+
     except json.JSONDecodeError as error:
-        raise ValueError("Gemini returned invalid JSON.") from error
+        raise ValueError(
+            "Gemini returned invalid JSON."
+        ) from error
+
+
+# --------------------------------------------------
+# QUIZ RESPONSE VALIDATION
+# --------------------------------------------------
+
+def validate_questions(response, question_count):
+
+    result = parse_json_response(response)
 
     if not isinstance(result, dict):
-        raise ValueError("Invalid response format.")
+        raise ValueError("Invalid quiz response format.")
 
     questions = result.get("questions")
 
@@ -61,7 +179,9 @@ def validate_questions(response, question_count):
     for index, question in enumerate(questions, start=1):
 
         if not isinstance(question, dict):
-            raise ValueError(f"Question {index} has an invalid format.")
+            raise ValueError(
+                f"Question {index} has an invalid format."
+            )
 
         question_text = question.get("question")
         options = question.get("options")
@@ -69,22 +189,37 @@ def validate_questions(response, question_count):
         explanation = question.get("explanation")
 
         if not isinstance(question_text, str) or not question_text.strip():
-            raise ValueError(f"Question {index} is missing its text.")
+            raise ValueError(
+                f"Question {index} is missing its text."
+            )
 
         if not isinstance(options, list) or len(options) != 4:
-            raise ValueError(f"Question {index} must have four options.")
+            raise ValueError(
+                f"Question {index} must have four options."
+            )
 
-        if not all(isinstance(option, str) and option.strip() for option in options):
-            raise ValueError(f"Question {index} has invalid options.")
+        if not all(
+            isinstance(option, str) and option.strip()
+            for option in options
+        ):
+            raise ValueError(
+                f"Question {index} has invalid options."
+            )
 
         if len(set(options)) != 4:
-            raise ValueError(f"Question {index} has duplicate options.")
+            raise ValueError(
+                f"Question {index} has duplicate options."
+            )
 
         if answer not in options:
-            raise ValueError(f"Question {index} has an invalid answer.")
+            raise ValueError(
+                f"Question {index} has an invalid answer."
+            )
 
         if not isinstance(explanation, str) or not explanation.strip():
-            raise ValueError(f"Question {index} is missing its explanation.")
+            raise ValueError(
+                f"Question {index} is missing its explanation."
+            )
 
     return questions
 
@@ -94,30 +229,33 @@ def validate_questions(response, question_count):
 # --------------------------------------------------
 
 def generate_questions(prompt, question_count):
-    """Send a prompt to Gemini and return validated questions."""
 
-    if not isinstance(question_count, int) or not 1 <= question_count <= 20:
-        raise ValueError("Question count must be between 1 and 20.")
-
-    client = get_client()
-
-    response = client.models.generate_content(
-        model=MODEL_NAME,
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            response_mime_type="application/json",
-            temperature=0.4
+    if (
+        not isinstance(question_count, int)
+        or not 1 <= question_count <= 20
+    ):
+        raise ValueError(
+            "Question count must be between 1 and 20."
         )
-    )
 
-    return validate_questions(response, question_count)
+    response = generate_with_retry(prompt)
+
+    return validate_questions(
+        response,
+        question_count
+    )
 
 
 # --------------------------------------------------
 # TOPIC-BASED QUIZ GENERATION
 # --------------------------------------------------
 
-def generate_quiz(topic, grade, difficulty, question_count):
+def generate_quiz(
+    topic,
+    grade,
+    difficulty,
+    question_count
+):
 
     if not isinstance(topic, str) or not topic.strip():
         raise ValueError("Please enter a valid quiz topic.")
@@ -161,11 +299,14 @@ Use this exact JSON structure:
 }}
 """
 
-    return generate_questions(prompt, question_count)
+    return generate_questions(
+        prompt,
+        question_count
+    )
 
 
 # --------------------------------------------------
-# UPLOADED MATERIAL QUIZ GENERATION
+# QUIZ FROM UPLOADED MATERIAL
 # --------------------------------------------------
 
 def generate_quiz_from_material(
@@ -174,11 +315,7 @@ def generate_quiz_from_material(
     question_count=10
 ):
 
-    if not isinstance(material_text, str) or not material_text.strip():
-        raise ValueError("The uploaded material contains no readable text.")
-
-    # Prevent excessively large prompts.
-    material_text = material_text[:50000]
+    material_text = clean_material_text(material_text)
 
     prompt = f"""
 You are an educational quiz generator.
@@ -226,35 +363,102 @@ Use this exact JSON structure:
 }}
 """
 
-    return generate_questions(prompt, question_count)
+    return generate_questions(
+        prompt,
+        question_count
+    )
 
+
+# --------------------------------------------------
+# FLASHCARD RESPONSE VALIDATION
+# --------------------------------------------------
+
+def validate_flashcards(response, card_count):
+
+    result = parse_json_response(response)
+
+    if not isinstance(result, dict):
+        raise ValueError(
+            "Invalid flashcard response format."
+        )
+
+    cards = result.get("flashcards")
+
+    if not isinstance(cards, list):
+        raise ValueError(
+            "Gemini did not return a valid flashcard list."
+        )
+
+    if len(cards) != card_count:
+        raise ValueError(
+            f"Expected {card_count} flashcards, "
+            f"but received {len(cards)}."
+        )
+
+    for index, card in enumerate(cards, start=1):
+
+        if not isinstance(card, dict):
+            raise ValueError(
+                f"Flashcard {index} has an invalid format."
+            )
+
+        question = card.get("question")
+        answer = card.get("answer")
+
+        if not isinstance(question, str) or not question.strip():
+            raise ValueError(
+                f"Flashcard {index} is missing its question."
+            )
+
+        if not isinstance(answer, str) or not answer.strip():
+            raise ValueError(
+                f"Flashcard {index} is missing its answer."
+            )
+
+    return cards
 
 
 # --------------------------------------------------
 # AI FLASHCARD GENERATION
 # --------------------------------------------------
 
-def generate_flashcards(material_text, grade, card_count=10):
-    """Generate flashcards strictly from uploaded study material."""
+def generate_flashcards(
+    material_text,
+    grade,
+    card_count=10
+):
+    """Generate flashcards strictly from uploaded material."""
 
-    if not isinstance(material_text, str) or not material_text.strip():
-        raise ValueError("No readable study material provided.")
+    material_text = clean_material_text(material_text)
 
-    if not isinstance(card_count, int) or not 5 <= card_count <= 20:
-        raise ValueError("Card count must be between 5 and 20.")
+    if (
+        not isinstance(card_count, int)
+        or not 5 <= card_count <= 20
+    ):
+        raise ValueError(
+            "Card count must be between 5 and 20."
+        )
 
-    material_text = material_text[:30000]
+    try:
+        grade = int(grade)
+    except (TypeError, ValueError):
+        grade = 8
+
+    if not 1 <= grade <= 12:
+        grade = 8
 
     prompt = f"""
 You are NeuroCyte, an educational flashcard generator.
 
-Create {card_count} useful flashcards for a Grade {grade} student.
+Create exactly {card_count} useful flashcards
+for a Grade {grade} student.
 
 Use ONLY the information in the supplied study material.
 Do not invent facts or introduce unsupported information.
 Keep questions clear and answers concise.
 Avoid duplicate cards.
 Match vocabulary to the student's grade.
+Make each card test one important concept.
 
 STUDY MATERIAL:
 ----------------
@@ -273,38 +477,9 @@ Return valid JSON only, using this exact structure:
 }}
 """
 
-    client = get_client()
+    response = generate_with_retry(prompt)
 
-    response = client.models.generate_content(
-        model=MODEL_NAME,
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            response_mime_type="application/json",
-            temperature=0.4
-        )
+    return validate_flashcards(
+        response,
+        card_count
     )
-
-    if not response or not response.text:
-        raise ValueError("Gemini returned an empty response.")
-
-    try:
-        result = json.loads(response.text)
-    except json.JSONDecodeError as error:
-        raise ValueError("Gemini returned invalid JSON.") from error
-
-    cards = result.get("flashcards") if isinstance(result, dict) else None
-
-    if not isinstance(cards, list) or len(cards) != card_count:
-        raise ValueError("Invalid flashcard response.")
-
-    for card in cards:
-        if not isinstance(card, dict):
-            raise ValueError("Invalid flashcard format.")
-
-        if not isinstance(card.get("question"), str) or not card["question"].strip():
-            raise ValueError("A flashcard is missing its question.")
-
-        if not isinstance(card.get("answer"), str) or not card["answer"].strip():
-            raise ValueError("A flashcard is missing its answer.")
-
-    return cards
