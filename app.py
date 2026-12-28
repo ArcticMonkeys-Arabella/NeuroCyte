@@ -154,6 +154,7 @@ def extract_material_text(file_path):
 
 @app.route("/health", methods=["GET"])
 def health():
+
     response = jsonify({
         "status": "ok",
         "service": "NeuroCyte"
@@ -396,6 +397,16 @@ def studio():
 
 
 # --------------------------------------------------
+# AI LEARNING STUDIO — NEW SECTION
+# --------------------------------------------------
+
+@app.route("/ai-learning")
+def ai_learning():
+
+    return render_template("ai_learning.html")
+
+
+# --------------------------------------------------
 # TOPIC QUIZ GENERATION
 # --------------------------------------------------
 
@@ -436,6 +447,60 @@ def game_zone():
 def quiz_rush():
     return render_template("quiz_rush.html")
 
+
+
+# --------------------------------------------------
+# GENERATE FLASHCARDS FROM STUDY MATERIAL
+# --------------------------------------------------
+
+@app.route(
+    "/study-materials/generate-flashcards/<filename>",
+    methods=["POST"]
+)
+def generate_material_flashcards(filename):
+
+    from api.quiz_engine import generate_flashcards
+
+    safe_filename = secure_filename(filename)
+
+    file_path = os.path.join(
+        app.config["UPLOAD_FOLDER"],
+        safe_filename
+    )
+
+    if not os.path.isfile(file_path):
+        flash("Study material not found.")
+        return redirect(url_for("study_materials"))
+
+    try:
+        material_text = extract_material_text(file_path)
+
+        grade = request.form.get("grade", "8")
+
+        try:
+            grade = int(grade)
+        except (TypeError, ValueError):
+            grade = 8
+
+        if not 1 <= grade <= 12:
+            grade = 8
+
+        cards = generate_flashcards(
+            material_text=material_text,
+            grade=grade,
+            card_count=10
+        )
+
+        return render_template(
+            "flashcards.html",
+            flashcards=cards,
+            material_name=safe_filename
+        )
+
+    except Exception:
+        app.logger.exception("Flashcard generation failed")
+        flash("Flashcard generation failed. Please try again.")
+        return redirect(url_for("study_materials"))
 
 # --------------------------------------------------
 # RUN APPLICATION
